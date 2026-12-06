@@ -1,0 +1,10 @@
+@import 'tailwindcss';
+
+@source '../js';
+
+@source not '../../src';
+@source not '../../storage';
+@source not '../../target';
+
+@import '../js/styles/tokens.css';
+@import '../js/styles/globals.css';

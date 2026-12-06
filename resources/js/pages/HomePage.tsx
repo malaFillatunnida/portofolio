@@ -1,0 +1,65 @@
+import { useEffect } from 'react';
+import type { FC } from 'react';
+import { useLocation } from 'react-router-dom';
+import { BackgroundAtmosphere } from '../components/ui/BackgroundAtmosphere';
+import { SiteNavbar } from '../components/layout/SiteNavbar';
+import { SiteFooter } from '../components/layout/SiteFooter';
+import { HeroSection } from '../components/sections/HeroSection';
+import { AboutSection } from '../components/sections/AboutSection';
+import { PortfolioSection } from '../components/sections/PortfolioSection';
+import { ArticlesSection } from '../components/sections/ArticlesSection';
+import { TestimonialsSection } from '../components/sections/TestimonialsSection';
+import { TeamSection } from '../components/sections/TeamSection';
+import { ContactSection } from '../components/sections/ContactSection';
+import { usePortfolioStore } from '../data/store';
+import { pickLocale } from '../lib/localize';
+
+interface HomePageProps {
+  forcedLocale?: 'en' | 'id';
+}
+
+export const HomePage: FC<HomePageProps> = ({ forcedLocale }) => {
+  const { locale, setLocale, data } = usePortfolioStore();
+  const location = useLocation();
+
+  useEffect(() => {
+    if (forcedLocale && forcedLocale !== locale) {
+      setLocale(forcedLocale);
+    }
+  }, [forcedLocale, locale, setLocale]);
+
+  useEffect(() => {
+    const title = pickLocale(data.settings.seoTitle, locale) || 'Fills Code — Build. Design. Innovate.';
+    document.title = title;
+  }, [data.settings.seoTitle, locale]);
+
+  useEffect(() => {
+    if (location.hash) {
+      const targetId = location.hash.replace('#', '');
+      const timer = window.setTimeout(() => {
+        const el = document.getElementById(targetId);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth' });
+        }
+      }, 100);
+      return () => window.clearTimeout(timer);
+    }
+  }, [location.hash]);
+
+  return (
+    <div className="relative min-h-screen bg-[#08090D] text-[#F4F5FA]">
+      <BackgroundAtmosphere />
+      <SiteNavbar />
+      <main className="relative z-10">
+        <HeroSection />
+        <AboutSection />
+        <PortfolioSection />
+        <ArticlesSection />
+        <TestimonialsSection />
+        <TeamSection />
+        <ContactSection />
+      </main>
+      <SiteFooter />
+    </div>
+  );
+};

@@ -1,0 +1,158 @@
+@layer base {
+  html {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    scroll-padding-top: 108px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+    min-height: 100vh;
+    margin: 0;
+  }
+
+  ::selection {
+    background-color: rgba(137, 117, 255, 0.32);
+    color: var(--color-text);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-violet-bright);
+    outline-offset: 3px;
+  }
+
+  /* Custom dark scrollbar */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--color-bg);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgba(235, 239, 255, 0.14);
+    border-radius: var(--radius-pill);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(137, 117, 255, 0.45);
+  }
+}
+
+/* Glassmorphism Surfaces */
+.glass-panel {
+  background: var(--glass-bg);
+  border: 1px solid var(--color-border);
+  backdrop-filter: blur(var(--glass-blur)) saturate(135%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(135%);
+  box-shadow: var(--shadow-glass), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.glass-panel-strong {
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--color-border);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  box-shadow: var(--shadow-glass), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+}
+
+.glass-panel-hover {
+  transition:
+    border-color 240ms ease,
+    box-shadow 240ms ease,
+    transform 240ms ease;
+}
+
+.glass-panel-hover:hover {
+  border-color: rgba(137, 117, 255, 0.42);
+  box-shadow: var(--shadow-glass), var(--shadow-glow), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+/* Typography Utilities */
+.text-gradient {
+  background: var(--gradient-accent);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.font-serif-accent {
+  font-family: var(--font-serif-accent);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.font-mono-code {
+  font-family: var(--font-mono);
+}
+
+/* Glow & Ambient Utilities */
+.glow-violet {
+  filter: drop-shadow(0 0 24px rgba(137, 117, 255, 0.28));
+}
+
+.ambient-orb {
+  background: var(--gradient-ambient);
+  pointer-events: none;
+  border-radius: 9999px;
+}
+
+/* Architectural 1px Grid Overlay */
+.bg-arch-grid {
+  background-image:
+    linear-gradient(to right, rgba(235, 239, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(235, 239, 255, 0.035) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+/* Subtle Film Grain / Noise Overlay */
+.bg-noise {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.045'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  pointer-events: none;
+}
+
+/* Container Helper */
+.container-fills {
+  width: min(100% - 2 * var(--gutter-mobile), var(--content-max-width));
+  margin-inline: auto;
+}
+
+@media (min-width: 768px) {
+  .container-fills {
+    width: min(100% - 2 * var(--gutter-tablet), var(--content-max-width));
+  }
+}
+
+@media (min-width: 1280px) {
+  .container-fills {
+    width: min(100% - 2 * var(--gutter-desktop), var(--content-max-width));
+  }
+}
+
+/* Reduced Motion Support */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

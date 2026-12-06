@@ -1,0 +1,55 @@
+:root {
+  /* Core Surfaces */
+  --color-bg: #08090D;
+  --color-bg-soft: #0D0F16;
+  --color-surface: #12141C;
+  --color-surface-raised: #191C27;
+
+  /* Typography Colors */
+  --color-text: #F4F5FA;
+  --color-text-muted: #A5A9B7;
+  --color-text-subtle: #737989;
+
+  /* Borders */
+  --color-border: rgba(235, 239, 255, 0.14);
+  --color-border-strong: rgba(235, 239, 255, 0.24);
+
+  /* Brand & Status Accents */
+  --color-violet: #8975FF;
+  --color-violet-bright: #A99BFF;
+  --color-blue: #668BFF;
+  --color-cyan: #8ACBFF;
+  --color-success: #55D6A3;
+
+  /* Gradients */
+  --gradient-accent: linear-gradient(110deg, #8A75FF 0%, #668BFF 55%, #9BC8FF 100%);
+  --gradient-ambient: radial-gradient(circle, rgba(112, 99, 255, 0.22), transparent 68%);
+
+  /* Glassmorphism */
+  --glass-bg: rgba(20, 22, 31, 0.64);
+  --glass-bg-strong: rgba(16, 18, 26, 0.82);
+  --glass-blur: 22px;
+
+  /* Radius */
+  --radius-pill: 999px;
+  --radius-sm: 12px;
+  --radius-card: 22px;
+  --radius-panel: 30px;
+
+  /* Shadows & Glows */
+  --shadow-glass: 0 20px 70px rgba(0, 0, 0, 0.38);
+  --shadow-glow: 0 0 48px rgba(126, 111, 255, 0.18);
+
+  /* Typography Families */
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-serif-accent: 'Instrument Serif', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Layout & Spacing */
+  --content-max-width: 1320px;
+  --gutter-desktop: clamp(28px, 6vw, 104px);
+  --gutter-tablet: 32px;
+  --gutter-mobile: 20px;
+  --section-space-desktop: clamp(112px, 13vw, 190px);
+  --section-space-mobile: 88px;
+}

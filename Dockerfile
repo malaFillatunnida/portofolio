@@ -1,8 +1,9 @@
-FROM rust:1.86-bookworm AS rust-builder
+FROM rust:bookworm AS rust-builder
 WORKDIR /app
+RUN rustup update stable && rustup default stable
 RUN apt-get update && apt-get install -y curl nodejs npm && rm -rf /var/lib/apt/lists/*
 COPY . .
-RUN npm ci && npm run build
+RUN npm install && npm run build
 RUN cargo build --release
 
 FROM debian:bookworm-slim

@@ -16,14 +16,17 @@ export const SiteNavbar: FC = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrollActiveSection, setScrollActiveSection] = useState<string>('home');
 
+  const isHomeRoute =
+    location.pathname === '/' || location.pathname === '/en' || location.pathname === '/id';
+
   const activeSection = useMemo(() => {
-    if (location.pathname !== '/') {
-      if (location.pathname.startsWith('/projects')) return 'work';
-      if (location.pathname.startsWith('/articles')) return 'articles';
-      if (location.pathname.startsWith('/certificates')) return 'about';
+    if (!isHomeRoute) {
+      if (location.pathname.includes('/projects')) return 'work';
+      if (location.pathname.includes('/articles')) return 'articles';
+      if (location.pathname.includes('/certificates')) return 'about';
     }
     return scrollActiveSection;
-  }, [location.pathname, scrollActiveSection]);
+  }, [isHomeRoute, location.pathname, scrollActiveSection]);
 
   const hasPublishedArticles = useMemo(() => {
     const list = data?.articles ?? [];
@@ -67,7 +70,7 @@ export const SiteNavbar: FC = () => {
 
   // Track active section on home route
   useEffect(() => {
-    if (location.pathname !== '/') {
+    if (!isHomeRoute) {
       return;
     }
 
@@ -95,11 +98,11 @@ export const SiteNavbar: FC = () => {
 
     elements.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
-  }, [location.pathname, hasPublishedArticles]);
+  }, [isHomeRoute, hasPublishedArticles]);
 
   const scrollToTarget = useCallback(
     (targetId: string) => {
-      if (location.pathname !== '/') {
+      if (!isHomeRoute) {
         navigate(`/#${targetId}`);
         setTimeout(() => {
           const el = document.getElementById(targetId);
@@ -120,7 +123,7 @@ export const SiteNavbar: FC = () => {
         setScrollActiveSection(targetId);
       }
     },
-    [location.pathname, navigate]
+    [isHomeRoute, navigate]
   );
 
   const handleNavClick = useCallback(

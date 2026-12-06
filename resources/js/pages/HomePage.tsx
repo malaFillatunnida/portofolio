@@ -13,6 +13,7 @@ import { TeamSection } from '../components/sections/TeamSection';
 import { ContactSection } from '../components/sections/ContactSection';
 import { usePortfolioStore } from '../data/store';
 import { pickLocale } from '../lib/localize';
+import { setDocumentMeta } from '../lib/seo';
 
 interface HomePageProps {
   forcedLocale?: 'en' | 'id';
@@ -30,8 +31,13 @@ export const HomePage: FC<HomePageProps> = ({ forcedLocale }) => {
 
   useEffect(() => {
     const title = pickLocale(data.settings.seoTitle, locale) || 'Fills Code — Build. Design. Innovate.';
-    document.title = title;
-  }, [data.settings.seoTitle, locale]);
+    const description =
+      pickLocale(data.settings.seoDescription, locale) ||
+      (locale === 'id'
+        ? 'Studio pengembangan web kreatif & desain produk oleh Fills & Saxs.'
+        : 'Creative web development & product design studio by Fills & Saxs.');
+    setDocumentMeta({ title, description });
+  }, [data.settings.seoTitle, data.settings.seoDescription, locale]);
 
   useEffect(() => {
     if (location.hash) {

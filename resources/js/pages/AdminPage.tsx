@@ -26,6 +26,7 @@ import type {
   ProjectStatus,
 } from '../data/types';
 import { MarkdownRenderer } from '../lib/markdown';
+import { setDocumentMeta } from '../lib/seo';
 
 type AdminTab =
   | 'overview'
@@ -69,7 +70,10 @@ export const AdminPage: FC = () => {
 
   // Enforce noindex on /admin
   useEffect(() => {
-    document.title = 'Admin — Fills Code';
+    setDocumentMeta({
+      title: 'Admin — Fills Code',
+      description: 'Protected workspace for Fills Code portfolio management.',
+    });
     const meta = document.createElement('meta');
     meta.name = 'robots';
     meta.content = 'noindex, nofollow';

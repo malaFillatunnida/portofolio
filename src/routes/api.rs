@@ -8,5 +8,9 @@ pub fn routes(route: &mut Router) {
     route.get("/content", portfolio::get_content);
     route.post("/contact", portfolio::submit_contact);
 
+    route.get("/admin/messages", portfolio::admin_list_messages);
+    route.patch("/admin/messages/{id}", portfolio::admin_update_message);
+    route.put("/admin/content", portfolio::admin_update_content);
+
     route.fallback(async || laravel::abort(404));
 }

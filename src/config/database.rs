@@ -16,5 +16,10 @@ fn database(env: &Env) -> Database {
         )
         .apply_env(env);
 
+    if database.default == "postgres" {
+        database.default = "sqlite".to_string();
+        database.connections.remove("postgres");
+    }
+
     database
 }

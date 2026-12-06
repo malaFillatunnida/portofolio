@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FC } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ArrowLeft, ArrowUpRight, BookOpen, Calendar, Clock } from 'lucide-react';
 import { BackgroundAtmosphere } from '../components/ui/BackgroundAtmosphere';
@@ -8,20 +8,29 @@ import { SiteNavbar } from '../components/layout/SiteNavbar';
 import { SiteFooter } from '../components/layout/SiteFooter';
 import { usePortfolioStore } from '../data/store';
 import { formatDateByLocale, pickLocale } from '../lib/localize';
+import { resolveRouteLocale, setDocumentMeta } from '../lib/seo';
 
 export const ArticlesPage: FC<{ forcedLocale?: 'en' | 'id' }> = ({ forcedLocale }) => {
+  const { locale: routeLocale } = useParams<{ locale?: string }>();
   const { data, locale, setLocale } = usePortfolioStore();
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
+  const resolvedLocale = resolveRouteLocale(routeLocale, forcedLocale);
 
   useEffect(() => {
-    if (forcedLocale && forcedLocale !== locale) {
-      setLocale(forcedLocale);
+    if (resolvedLocale && resolvedLocale !== locale) {
+      setLocale(resolvedLocale);
     }
-  }, [forcedLocale, locale, setLocale]);
+  }, [resolvedLocale, locale, setLocale]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-    document.title = locale === 'id' ? 'Artikel — Fills Code' : 'Articles — Fills Code';
+    setDocumentMeta({
+      title: locale === 'id' ? 'Artikel — Fills Code' : 'Articles — Fills Code',
+      description:
+        locale === 'id'
+          ? 'Tulisan tentang engineering web, sistem desain, dan catatan proses membangun produk digital.'
+          : 'Writing on web engineering, design systems, and lessons from building digital products.',
+    });
   }, [locale]);
 
   const publishedArticles = useMemo(() => {

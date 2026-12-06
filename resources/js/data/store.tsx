@@ -130,7 +130,9 @@ export interface PortfolioContextValue {
   // Settings
   updateSettings: (patch: Partial<SiteSettings>) => void;
   // Messages
-  submitContact: (payload: ContactSubmissionPayload) => Promise<{ ok: boolean; viaApi: boolean }>;
+  submitContact: (
+    payload: ContactSubmissionPayload,
+  ) => Promise<{ ok: boolean; viaApi: boolean; error?: string }>;
   updateMessageStatus: (id: string, status: ContactMessageStatus) => void;
   updateMessageNote: (id: string, internalNote: string) => void;
   deleteMessage: (id: string) => void;
@@ -181,15 +183,18 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
           setApiConnected(true);
           setState((prev) => {
             const merged: PortfolioState = {
-              projects: data.projects ?? prev.projects,
-              articles: data.articles ?? prev.articles,
-              certificates: data.certificates ?? prev.certificates,
-              testimonials: data.testimonials ?? prev.testimonials,
-              team: data.team ?? prev.team,
-              skillGroups: data.skillGroups ?? prev.skillGroups,
-              messages: data.messages ?? prev.messages,
-              settings: data.settings ? { ...prev.settings, ...data.settings } : prev.settings,
-              activityLogs: data.activityLogs ?? prev.activityLogs,
+              projects: Array.isArray(data.projects) ? data.projects : prev.projects,
+              articles: Array.isArray(data.articles) ? data.articles : prev.articles,
+              certificates: Array.isArray(data.certificates) ? data.certificates : prev.certificates,
+              testimonials: Array.isArray(data.testimonials) ? data.testimonials : prev.testimonials,
+              team: Array.isArray(data.team) ? data.team : prev.team,
+              skillGroups: Array.isArray(data.skillGroups) ? data.skillGroups : prev.skillGroups,
+              messages: Array.isArray(data.messages) ? data.messages : prev.messages,
+              settings:
+                data.settings && typeof data.settings === 'object'
+                  ? { ...prev.settings, ...data.settings }
+                  : prev.settings,
+              activityLogs: Array.isArray(data.activityLogs) ? data.activityLogs : prev.activityLogs,
             };
             writeStoredState(merged);
             return merged;
@@ -500,7 +505,9 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
 
   // Contact submission with API + localStorage fallback
   const submitContact = useCallback(
-    async (payload: ContactSubmissionPayload): Promise<{ ok: boolean; viaApi: boolean }> => {
+    async (
+      payload: ContactSubmissionPayload,
+    ): Promise<{ ok: boolean; viaApi: boolean; error?: string }> => {
       // Honeypot silent drop per PRD
       if (payload.honeypot && payload.honeypot.trim().length > 0) {
         return { ok: true, viaApi: false };
@@ -525,10 +532,29 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
             'Content-Type': 'application/json',
             Accept: 'application/json',
           },
-          body: JSON.stringify(payload),
+          body: JSON.stringify({
+            name: payload.name.trim(),
+            email: payload.email.trim(),
+            subject: payload.subject?.trim() || '',
+            message: payload.message.trim(),
+            honeypot: payload.honeypot ?? '',
+            locale: payload.locale,
+          }),
         });
+
         if (res.ok) {
           viaApi = true;
+          const body = (await res.json().catch(() => null)) as { id?: string } | null;
+          if (body?.id) {
+            newMessage.id = body.id;
+          }
+        } else if (res.status >= 400 && res.status < 500) {
+          const errBody = (await res.json().catch(() => null)) as { error?: string } | null;
+          return {
+            ok: false,
+            viaApi: true,
+            error: errBody?.error,
+          };
         }
       } catch {
         viaApi = false;

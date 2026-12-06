@@ -44,8 +44,11 @@ export const SiteFooter: FC = () => {
     return links;
   }, [hasPublishedArticles, currentLocale]);
 
+  const isHomeRoute =
+    location.pathname === '/' || location.pathname === '/en' || location.pathname === '/id';
+
   const scrollToSection = (id: string) => {
-    if (location.pathname !== '/') {
+    if (!isHomeRoute) {
       navigate(`/#${id}`);
       setTimeout(() => {
         document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });

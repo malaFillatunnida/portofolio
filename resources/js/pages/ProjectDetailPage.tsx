@@ -17,16 +17,18 @@ import { SiteFooter } from '../components/layout/SiteFooter';
 import { usePortfolioStore } from '../data/store';
 import { pickLocale } from '../lib/localize';
 import { MarkdownRenderer } from '../lib/markdown';
+import { resolveRouteLocale, setDocumentMeta } from '../lib/seo';
 
 export const ProjectDetailPage: FC<{ forcedLocale?: 'en' | 'id' }> = ({ forcedLocale }) => {
-  const { slug } = useParams<{ slug: string }>();
+  const { slug, locale: routeLocale } = useParams<{ slug: string; locale?: string }>();
   const { data, locale, setLocale } = usePortfolioStore();
+  const resolvedLocale = resolveRouteLocale(routeLocale, forcedLocale);
 
   useEffect(() => {
-    if (forcedLocale && forcedLocale !== locale) {
-      setLocale(forcedLocale);
+    if (resolvedLocale && resolvedLocale !== locale) {
+      setLocale(resolvedLocale);
     }
-  }, [forcedLocale, locale, setLocale]);
+  }, [resolvedLocale, locale, setLocale]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
@@ -34,15 +36,35 @@ export const ProjectDetailPage: FC<{ forcedLocale?: 'en' | 'id' }> = ({ forcedLo
 
   const project = useMemo(() => {
     return data.projects.find(
-      (p) => p.slug.en === slug || p.slug.id === slug || p.id === slug
+      (p) =>
+        p.slug.en === slug ||
+        p.slug.id === slug ||
+        p.id === slug ||
+        (slug ? p.id === `proj-${slug}` || p.slug.en.startsWith(`${slug}-`) : false)
     );
   }, [data.projects, slug]);
 
   useEffect(() => {
     if (project) {
-      document.title = `${pickLocale(project.title, locale)} — Fills Code`;
+      setDocumentMeta({
+        title: `${pickLocale(project.title, locale)} — Fills Code`,
+        description:
+          pickLocale(project.summary, locale) ||
+          pickLocale(data.settings.seoDescription, locale),
+      });
+    } else {
+      setDocumentMeta({
+        title:
+          locale === 'id'
+            ? 'Proyek Tidak Ditemukan — Fills Code'
+            : 'Project Not Found — Fills Code',
+        description:
+          locale === 'id'
+            ? 'Proyek yang Anda cari tidak tersedia atau telah dipindahkan.'
+            : 'The project you are looking for is unavailable or has been moved.',
+      });
     }
-  }, [project, locale]);
+  }, [project, locale, data.settings.seoDescription]);
 
   const copy =
     locale === 'id'

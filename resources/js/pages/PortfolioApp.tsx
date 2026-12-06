@@ -18,8 +18,8 @@ export const PortfolioApp: React.FC = () => {
           <BrowserRouter>
             <Routes>
               <Route path="/" element={<HomePage />} />
-              <Route path="/en" element={<HomePage initialLocale="en" />} />
-              <Route path="/id" element={<HomePage initialLocale="id" />} />
+              <Route path="/en" element={<HomePage forcedLocale="en" />} />
+              <Route path="/id" element={<HomePage forcedLocale="id" />} />
               <Route path="/projects/:slug" element={<ProjectDetailPage />} />
               <Route path="/:locale/projects/:slug" element={<ProjectDetailPage />} />
               <Route path="/articles" element={<ArticlesPage />} />

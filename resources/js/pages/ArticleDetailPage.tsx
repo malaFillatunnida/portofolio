@@ -9,16 +9,18 @@ import { SiteFooter } from '../components/layout/SiteFooter';
 import { usePortfolioStore } from '../data/store';
 import { formatDateByLocale, pickLocale } from '../lib/localize';
 import { MarkdownRenderer } from '../lib/markdown';
+import { resolveRouteLocale, setDocumentMeta } from '../lib/seo';
 
 export const ArticleDetailPage: FC<{ forcedLocale?: 'en' | 'id' }> = ({ forcedLocale }) => {
-  const { slug } = useParams<{ slug: string }>();
+  const { slug, locale: routeLocale } = useParams<{ slug: string; locale?: string }>();
   const { data, locale, setLocale } = usePortfolioStore();
+  const resolvedLocale = resolveRouteLocale(routeLocale, forcedLocale);
 
   useEffect(() => {
-    if (forcedLocale && forcedLocale !== locale) {
-      setLocale(forcedLocale);
+    if (resolvedLocale && resolvedLocale !== locale) {
+      setLocale(resolvedLocale);
     }
-  }, [forcedLocale, locale, setLocale]);
+  }, [resolvedLocale, locale, setLocale]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
@@ -34,9 +36,25 @@ export const ArticleDetailPage: FC<{ forcedLocale?: 'en' | 'id' }> = ({ forcedLo
 
   useEffect(() => {
     if (article) {
-      document.title = `${pickLocale(article.title, locale)} — Fills Code`;
+      setDocumentMeta({
+        title: `${pickLocale(article.title, locale)} — Fills Code`,
+        description:
+          pickLocale(article.excerpt, locale) ||
+          pickLocale(data.settings.seoDescription, locale),
+      });
+    } else {
+      setDocumentMeta({
+        title:
+          locale === 'id'
+            ? 'Artikel Tidak Ditemukan — Fills Code'
+            : 'Article Not Found — Fills Code',
+        description:
+          locale === 'id'
+            ? 'Artikel yang Anda cari belum diterbitkan atau tidak tersedia.'
+            : 'The article you are looking for is not published or unavailable.',
+      });
     }
-  }, [article, locale]);
+  }, [article, locale, data.settings.seoDescription]);
 
   const copy =
     locale === 'id'

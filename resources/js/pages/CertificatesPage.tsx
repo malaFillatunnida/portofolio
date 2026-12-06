@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import type { FC } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ArrowLeft, Award, Calendar, ExternalLink, ShieldCheck } from 'lucide-react';
 import { BackgroundAtmosphere } from '../components/ui/BackgroundAtmosphere';
@@ -8,20 +8,28 @@ import { SiteNavbar } from '../components/layout/SiteNavbar';
 import { SiteFooter } from '../components/layout/SiteFooter';
 import { usePortfolioStore } from '../data/store';
 import { formatDateByLocale, pickLocale } from '../lib/localize';
+import { resolveRouteLocale, setDocumentMeta } from '../lib/seo';
 
 export const CertificatesPage: FC<{ forcedLocale?: 'en' | 'id' }> = ({ forcedLocale }) => {
+  const { locale: routeLocale } = useParams<{ locale?: string }>();
   const { data, locale, setLocale } = usePortfolioStore();
+  const resolvedLocale = resolveRouteLocale(routeLocale, forcedLocale);
 
   useEffect(() => {
-    if (forcedLocale && forcedLocale !== locale) {
-      setLocale(forcedLocale);
+    if (resolvedLocale && resolvedLocale !== locale) {
+      setLocale(resolvedLocale);
     }
-  }, [forcedLocale, locale, setLocale]);
+  }, [resolvedLocale, locale, setLocale]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-    document.title =
-      locale === 'id' ? 'Sertifikat — Fills Code' : 'Certificates — Fills Code';
+    setDocumentMeta({
+      title: locale === 'id' ? 'Sertifikat — Fills Code' : 'Certificates — Fills Code',
+      description:
+        locale === 'id'
+          ? 'Daftar sertifikasi terverifikasi di bidang pengembangan web, arsitektur cloud, dan desain produk.'
+          : 'Verified certifications across web engineering, cloud architecture, and product design.',
+    });
   }, [locale]);
 
   const certificates = useMemo(() => {

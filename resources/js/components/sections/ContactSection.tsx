@@ -154,7 +154,7 @@ export const ContactSection: React.FC = () => {
       });
 
       if (!result.ok) {
-        throw new Error(copy.errGeneric);
+        throw new Error(result.error || copy.errGeneric);
       }
 
       setStatus('success');

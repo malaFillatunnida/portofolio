@@ -4,6 +4,7 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("projects", |table| {
             table.id();
+            table.string("external_id").nullable().unique();
             table.string("slug_en").unique();
             table.string("slug_id").unique();
             table.string("title_en");
@@ -22,6 +23,8 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
             table.string("status").default("published");
             table.boolean("featured").default(false);
             table.integer("sort_order").default(0);
+            table.string("year").nullable();
+            table.string("client").nullable();
             table.string("metrics_en").nullable();
             table.string("metrics_id").nullable();
             table.timestamps();
@@ -31,6 +34,7 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("articles", |table| {
             table.id();
+            table.string("external_id").nullable().unique();
             table.string("slug_en").unique();
             table.string("slug_id").unique();
             table.string("title_en");
@@ -46,6 +50,7 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
             table.integer("reading_time_min").default(5);
             table.string("status").default("published");
             table.string("published_at");
+            table.string("author").default("Fills");
             table.timestamps();
         })
         .await?;
@@ -53,6 +58,7 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("certificates", |table| {
             table.id();
+            table.string("external_id").nullable().unique();
             table.string("title_en");
             table.string("title_id");
             table.string("issuer");
@@ -61,6 +67,8 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
             table.string("credential_id").nullable();
             table.string("credential_url").nullable();
             table.string("image");
+            table.text("description_en").nullable();
+            table.text("description_id").nullable();
             table.boolean("featured").default(false);
             table.integer("sort_order").default(0);
             table.timestamps();
@@ -70,6 +78,7 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("testimonials", |table| {
             table.id();
+            table.string("external_id").nullable().unique();
             table.string("name");
             table.string("role_en");
             table.string("role_id");
@@ -96,6 +105,7 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
             table.text("bio_id");
             table.string("portrait");
             table.long_text("socials_json");
+            table.long_text("specialties_json").nullable();
             table.integer("sort_order").default(0);
             table.timestamps();
         })
@@ -104,10 +114,12 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("skill_groups", |table| {
             table.id();
+            table.string("external_id").nullable().unique();
             table.string("title_en");
             table.string("title_id");
             table.text("description_en");
             table.text("description_id");
+            table.string("icon").default("Code2");
             table.long_text("skills_json");
             table.boolean("show_in_hero").default(false);
             table.boolean("show_in_about").default(true);

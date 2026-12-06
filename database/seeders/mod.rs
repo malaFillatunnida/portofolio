@@ -162,7 +162,7 @@ pub async fn seed_portfolio_tables() -> laravel::Result<()> {
                 role_id: "Lead Full-Stack Engineer & Arsitek",
                 bio_en: "Specializes in systems architecture, Rust/TypeScript backends, and high-craft web applications.",
                 bio_id: "Berfokus pada arsitektur sistem, backend Rust/TypeScript, dan aplikasi web berpresisi tinggi.",
-                portrait: "/assets/image/profile_fills.jpg",
+                portrait: "/assets/image/fills.png",
                 socials_json: "[{\"label\":\"GitHub\",\"href\":\"https://github.com/fillscode\"}]",
                 specialties_json: Some("[\"Rust\",\"TypeScript\",\"React\",\"MySQL\"]"),
                 sort_order: 1,
@@ -179,7 +179,7 @@ pub async fn seed_portfolio_tables() -> laravel::Result<()> {
                 role_id: "Desainer Produk & Teknolog Kreatif",
                 bio_en: "Crafts editorial interfaces, design systems, and tactile motion choreography.",
                 bio_id: "Merancang antarmuka editorial, sistem desain, dan koreografi gerak yang halus.",
-                portrait: "/assets/image/profile_saxs.jpg",
+                portrait: "/assets/image/saxs.png",
                 socials_json: "[{\"label\":\"Dribbble\",\"href\":\"https://dribbble.com/fillscode\"}]",
                 specialties_json: Some("[\"UI/UX\",\"Design Systems\",\"Motion\",\"Branding\"]"),
                 sort_order: 2,
@@ -351,7 +351,7 @@ pub async fn seed_portfolio_tables() -> laravel::Result<()> {
                     "en": "Specializes in systems architecture, Rust/TypeScript backends, and high-craft web applications.",
                     "id": "Berfokus pada arsitektur sistem, backend Rust/TypeScript, dan aplikasi web berpresisi tinggi."
                 },
-                "portrait": "/assets/image/profile_fills.jpg",
+                "portrait": "/assets/image/fills.png",
                 "socials": [{ "label": "GitHub", "href": "https://github.com/fillscode" }],
                 "specialties": ["Rust", "TypeScript", "React", "MySQL"]
             },
@@ -363,7 +363,7 @@ pub async fn seed_portfolio_tables() -> laravel::Result<()> {
                     "en": "Crafts editorial interfaces, design systems, and tactile motion choreography.",
                     "id": "Merancang antarmuka editorial, sistem desain, dan koreografi gerak yang halus."
                 },
-                "portrait": "/assets/image/profile_saxs.jpg",
+                "portrait": "/assets/image/saxs.png",
                 "socials": [{ "label": "Dribbble", "href": "https://dribbble.com/fillscode" }],
                 "specialties": ["UI/UX", "Design Systems", "Motion", "Branding"]
             }

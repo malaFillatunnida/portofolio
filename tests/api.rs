@@ -55,8 +55,9 @@ async fn get_content_returns_structured_json_and_seeded_snapshot(app: Applicatio
 
 #[laravel::test]
 async fn post_contact_validates_and_persists_message(app: Application) {
-    // Invalid email
-    app.post("/api/contact")
+    // Invalid email -> 422 Unprocessable Entity with structured errors
+    let bad_email_resp = app
+        .post("/api/contact")
         .json(json!({
             "name": "Budi",
             "email": "invalid-email",
@@ -64,11 +65,16 @@ async fn post_contact_validates_and_persists_message(app: Application) {
             "message": "This is a valid message body.",
             "locale": "en"
         }))
-        .await
-        .assert_status(400);
+        .await;
+    bad_email_resp.assert_status(422);
+    let bad_email_json = bad_email_resp.json();
+    assert!(bad_email_json["message"].is_string());
+    assert!(bad_email_json["errors"]["email"].is_array());
+    assert!(!bad_email_json["errors"]["email"].as_array().unwrap().is_empty());
 
-    // Short message
-    app.post("/api/contact")
+    // Short message -> 422
+    let short_msg_resp = app
+        .post("/api/contact")
         .json(json!({
             "name": "Budi",
             "email": "budi@example.com",
@@ -76,11 +82,13 @@ async fn post_contact_validates_and_persists_message(app: Application) {
             "message": "Too short",
             "locale": "id"
         }))
-        .await
-        .assert_status(400);
+        .await;
+    short_msg_resp.assert_status(422);
+    assert!(short_msg_resp.json()["errors"]["message"].is_array());
 
-    // Invalid locale
-    app.post("/api/contact")
+    // Invalid locale -> 422
+    let bad_locale_resp = app
+        .post("/api/contact")
         .json(json!({
             "name": "Budi",
             "email": "budi@example.com",
@@ -88,8 +96,9 @@ async fn post_contact_validates_and_persists_message(app: Application) {
             "message": "This is a valid message body.",
             "locale": "fr"
         }))
-        .await
-        .assert_status(400);
+        .await;
+    bad_locale_resp.assert_status(422);
+    assert!(bad_locale_resp.json()["errors"]["locale"].is_array());
 
     // Honeypot triggered -> 200 OK but not persisted
     app.post("/api/contact")
@@ -258,4 +267,157 @@ async fn admin_can_update_content_snapshot_and_log_activity(app: Application) {
         .await
         .unwrap();
     assert!(log_exists);
+}
+
+#[laravel::test]
+async fn post_contact_enforces_rate_limit_per_ip(app: Application) {
+    for i in 0..5 {
+        app.post("/api/contact")
+            .header("X-RateLimit-Key", "198.51.100.77")
+            .json(json!({
+                "name": "Rate Limit Tester",
+                "email": format!("tester{i}@example.com"),
+                "subject": "Rate Limit Check",
+                "message": "Testing contact endpoint rate limit enforcement.",
+                "locale": "en"
+            }))
+            .await
+            .assert_status(201);
+    }
+
+    app.post("/api/contact")
+        .header("X-RateLimit-Key", "198.51.100.77")
+        .json(json!({
+            "name": "Rate Limit Tester",
+            "email": "tester5@example.com",
+            "subject": "Rate Limit Check",
+            "message": "Sixth message within one minute should be rate limited.",
+            "locale": "en"
+        }))
+        .await
+        .assert_status(429);
+}
+
+#[laravel::test]
+async fn admin_login_me_logout_and_protected_routes_work(app: Application) {
+    let expected_email = std::env::var("ADMIN_EMAIL")
+        .ok()
+        .map(|v| v.trim().to_string())
+        .filter(|v| !v.is_empty())
+        .unwrap_or_else(|| "admin@fillscode.tech".to_string());
+    let expected_password = std::env::var("ADMIN_PASSWORD")
+        .ok()
+        .filter(|v| !v.is_empty())
+        .unwrap_or_else(|| "fillscode-admin".to_string());
+
+    // Invalid credentials -> 401
+    app.post("/api/admin/login")
+        .json(json!({
+            "email": expected_email,
+            "password": "wrong-password"
+        }))
+        .await
+        .assert_status(401);
+
+    // Valid credentials -> 200 with token & user
+    let login_resp = app
+        .post("/api/admin/login")
+        .json(json!({
+            "email": expected_email,
+            "password": expected_password
+        }))
+        .await;
+    login_resp.assert_ok();
+    let login_json = login_resp.json();
+    assert_eq!(login_json["ok"], json!(true));
+    assert_eq!(login_json["user"]["email"], json!(expected_email));
+    let token = login_json["token"].as_str().expect("token string").to_string();
+    assert!(!token.is_empty());
+
+    // GET /api/admin/me with Bearer token
+    let me_resp = app
+        .get("/api/admin/me")
+        .header("Authorization", format!("Bearer {token}"))
+        .await;
+    me_resp.assert_ok();
+    assert_eq!(me_resp.json()["ok"], json!(true));
+    assert_eq!(me_resp.json()["user"]["email"], json!(expected_email));
+
+    // Protected endpoints accept the issued token
+    app.get("/api/admin/messages")
+        .header("Authorization", format!("Bearer {token}"))
+        .await
+        .assert_ok();
+
+    app.put("/api/admin/content")
+        .header("Authorization", format!("Bearer {token}"))
+        .json(json!({ "projects": [] }))
+        .await
+        .assert_ok();
+
+    // POST /api/admin/logout invalidates the token
+    app.post("/api/admin/logout")
+        .header("Authorization", format!("Bearer {token}"))
+        .await
+        .assert_ok()
+        .assert_json(json!({ "ok": true }));
+
+    app.get("/api/admin/me")
+        .header("Authorization", format!("Bearer {token}"))
+        .await
+        .assert_status(401);
+}
+
+#[laravel::test]
+async fn robots_txt_allows_public_and_disallows_admin(app: Application) {
+    let resp = app.get("/robots.txt").await;
+    resp.assert_ok();
+    let body = resp.text();
+    assert!(body.contains("User-agent: *"));
+    assert!(body.contains("Allow: /"));
+    assert!(body.contains("Disallow: /admin"));
+    assert!(body.contains("Sitemap:"));
+    assert!(body.contains("/sitemap.xml"));
+}
+
+#[laravel::test]
+async fn sitemap_xml_includes_static_routes_and_db_slugs(app: Application) {
+    app::seeders::database().await.expect("seeder should succeed");
+
+    let resp = app.get("/sitemap.xml").await;
+    resp.assert_ok();
+    let xml = resp.text();
+    assert!(xml.contains("<urlset"));
+    assert!(xml.contains("/en</loc>"));
+    assert!(xml.contains("/id</loc>"));
+    assert!(xml.contains("/articles</loc>"));
+    assert!(xml.contains("/certificates</loc>"));
+    assert!(xml.contains("/projects/duitai-personal-finance</loc>"));
+    assert!(xml.contains("/id/projects/duitai-asisten-keuangan</loc>"));
+    assert!(xml.contains("/articles/high-contrast-editorial-web-architecture</loc>"));
+    assert!(xml.contains("/id/articles/arsitektur-web-editorial-kontras-tinggi</loc>"));
+}
+
+#[test]
+fn verify_totp_code_matches_rfc_6238_vector_and_rejects_arbitrary_digits() {
+    use app::http::handlers::portfolio::verify_totp_code;
+
+    // RFC 6238 SHA1 secret "12345678901234567890" -> Base32 "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"
+    // At Unix time 59 (step 1), RFC 6238 8-digit value is 94287082 -> 6-digit is 287082.
+    let secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+    assert!(verify_totp_code(secret, "287082", 59));
+    assert!(!verify_totp_code(secret, "123456", 59));
+    assert!(!verify_totp_code(secret, "000000", 59));
+    assert!(!verify_totp_code("", "287082", 59));
+}
+
+#[laravel::test]
+async fn admin_verify_totp_rejects_unconfigured_or_invalid_requests(app: Application) {
+    app.post("/api/admin/verify-totp")
+        .json(json!({
+            "pendingToken": "fake-token",
+            "code": "123456"
+        }))
+        .await
+        .assert_status(401);
 }

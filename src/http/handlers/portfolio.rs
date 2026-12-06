@@ -1,3 +1,7 @@
+use std::collections::{HashMap, HashSet, VecDeque};
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
+
 use laravel::db::{self, col};
 use laravel::http::{HeaderMap, Response};
 use laravel::inertia::{self, Page, props};
@@ -7,7 +11,26 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 const DEFAULT_DEV_ADMIN_TOKEN: &str = "fillscode-dev-admin-token";
+const DEFAULT_DEV_ADMIN_EMAIL: &str = "admin@fillscode.tech";
+const DEFAULT_DEV_ADMIN_PASSWORD: &str = "fillscode-admin";
+const CONTACT_RATE_LIMIT_MAX: usize = 5;
+const CONTACT_RATE_LIMIT_WINDOW: Duration = Duration::from_secs(60);
 const VALID_MESSAGE_STATUSES: [&str; 5] = ["new", "read", "replied", "archived", "spam"];
+
+#[derive(Clone, Debug, Serialize)]
+struct AdminUser {
+    email: String,
+    name: String,
+    role: String,
+}
+
+static ADMIN_SESSIONS: OnceLock<Mutex<HashMap<String, AdminUser>>> = OnceLock::new();
+static PENDING_TOTP_SESSIONS: OnceLock<Mutex<HashMap<String, (AdminUser, Instant)>>> =
+    OnceLock::new();
+static CONTACT_RATE_LIMITS: OnceLock<Mutex<HashMap<String, VecDeque<Instant>>>> = OnceLock::new();
+static ADMIN_AUTH_RATE_LIMITS: OnceLock<Mutex<HashMap<String, VecDeque<Instant>>>> = OnceLock::new();
+const ADMIN_AUTH_RATE_LIMIT_MAX: usize = 10;
+const PENDING_TOTP_TTL: Duration = Duration::from_secs(300);
 
 pub async fn home() -> Page {
     inertia::render("Welcome", props! { laravelVersion => laravel::VERSION })
@@ -33,6 +56,22 @@ pub struct UpdateMessageRequest {
     pub internal_note: Option<String>,
 }
 
+#[derive(Debug, Deserialize, Validate)]
+pub struct AdminLoginRequest {
+    #[serde(default)]
+    pub email: String,
+    #[serde(default)]
+    pub password: String,
+}
+
+#[derive(Debug, Deserialize, Validate)]
+pub struct AdminTotpRequest {
+    #[serde(default, alias = "pendingToken")]
+    pub pending_token: String,
+    #[serde(default)]
+    pub code: String,
+}
+
 fn default_locale() -> String {
     "en".to_string()
 }
@@ -45,23 +84,314 @@ fn admin_token() -> String {
         .unwrap_or_else(|| DEFAULT_DEV_ADMIN_TOKEN.to_string())
 }
 
-fn authorize_admin(headers: &HeaderMap) -> Result<(), Response> {
-    let provided = headers
+fn admin_email() -> String {
+    std::env::var("ADMIN_EMAIL")
+        .ok()
+        .map(|v| v.trim().to_string())
+        .filter(|v| !v.is_empty())
+        .unwrap_or_else(|| DEFAULT_DEV_ADMIN_EMAIL.to_string())
+}
+
+fn admin_password() -> String {
+    std::env::var("ADMIN_PASSWORD")
+        .ok()
+        .filter(|v| !v.is_empty())
+        .unwrap_or_else(|| DEFAULT_DEV_ADMIN_PASSWORD.to_string())
+}
+
+fn admin_sessions() -> &'static Mutex<HashMap<String, AdminUser>> {
+    ADMIN_SESSIONS.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn pending_totp_sessions() -> &'static Mutex<HashMap<String, (AdminUser, Instant)>> {
+    PENDING_TOTP_SESSIONS.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn admin_totp_secret() -> Option<String> {
+    std::env::var("ADMIN_TOTP_SECRET")
+        .ok()
+        .map(|v| v.trim().to_string())
+        .filter(|v| !v.is_empty())
+}
+
+fn check_admin_auth_rate_limit(key: &str) -> bool {
+    let map = ADMIN_AUTH_RATE_LIMITS.get_or_init(|| Mutex::new(HashMap::new()));
+    let Ok(mut guard) = map.lock() else {
+        return true;
+    };
+    let now = Instant::now();
+    let entries = guard.entry(key.to_string()).or_default();
+    while let Some(&front) = entries.front() {
+        if now.duration_since(front) >= CONTACT_RATE_LIMIT_WINDOW {
+            entries.pop_front();
+        } else {
+            break;
+        }
+    }
+    if entries.len() >= ADMIN_AUTH_RATE_LIMIT_MAX {
+        return false;
+    }
+    entries.push_back(now);
+    true
+}
+
+fn decode_base32(input: &str) -> Option<Vec<u8>> {
+    let mut buffer: u32 = 0;
+    let mut bits_left: u8 = 0;
+    let mut out = Vec::new();
+    for ch in input.bytes() {
+        let val = match ch {
+            b'A'..=b'Z' => ch - b'A',
+            b'a'..=b'z' => ch - b'a',
+            b'2'..=b'7' => ch - b'2' + 26,
+            b'=' | b' ' | b'-' | b'\t' | b'\r' | b'\n' => continue,
+            _ => return None,
+        };
+        buffer = (buffer << 5) | u32::from(val);
+        bits_left += 5;
+        if bits_left >= 8 {
+            bits_left -= 8;
+            out.push(((buffer >> bits_left) & 0xff) as u8);
+        }
+    }
+    if out.is_empty() { None } else { Some(out) }
+}
+
+fn sha1_digest(data: &[u8]) -> [u8; 20] {
+    let mut msg = data.to_vec();
+    let bit_len = (data.len() as u64).wrapping_mul(8);
+    msg.push(0x80);
+    while (msg.len() % 64) != 56 {
+        msg.push(0);
+    }
+    msg.extend_from_slice(&bit_len.to_be_bytes());
+
+    let mut h0: u32 = 0x67452301;
+    let mut h1: u32 = 0xEFCDAB89;
+    let mut h2: u32 = 0x98BADCFE;
+    let mut h3: u32 = 0x10325476;
+    let mut h4: u32 = 0xC3D2E1F0;
+
+    for chunk in msg.chunks_exact(64) {
+        let mut w = [0u32; 80];
+        for i in 0..16 {
+            w[i] = u32::from_be_bytes([
+                chunk[i * 4],
+                chunk[i * 4 + 1],
+                chunk[i * 4 + 2],
+                chunk[i * 4 + 3],
+            ]);
+        }
+        for i in 16..80 {
+            w[i] = (w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16]).rotate_left(1);
+        }
+
+        let (mut a, mut b, mut c, mut d, mut e) = (h0, h1, h2, h3, h4);
+        for (i, &word) in w.iter().enumerate() {
+            let (f, k) = match i {
+                0..=19 => ((b & c) | ((!b) & d), 0x5A827999u32),
+                20..=39 => (b ^ c ^ d, 0x6ED9EBA1u32),
+                40..=59 => ((b & c) | (b & d) | (c & d), 0x8F1BBCDCu32),
+                _ => (b ^ c ^ d, 0xCA62C1D6u32),
+            };
+            let temp = a
+                .rotate_left(5)
+                .wrapping_add(f)
+                .wrapping_add(e)
+                .wrapping_add(k)
+                .wrapping_add(word);
+            e = d;
+            d = c;
+            c = b.rotate_left(30);
+            b = a;
+            a = temp;
+        }
+
+        h0 = h0.wrapping_add(a);
+        h1 = h1.wrapping_add(b);
+        h2 = h2.wrapping_add(c);
+        h3 = h3.wrapping_add(d);
+        h4 = h4.wrapping_add(e);
+    }
+
+    let mut out = [0u8; 20];
+    for (i, h) in [h0, h1, h2, h3, h4].into_iter().enumerate() {
+        out[i * 4..i * 4 + 4].copy_from_slice(&h.to_be_bytes());
+    }
+    out
+}
+
+fn hmac_sha1(key: &[u8], message: &[u8]) -> [u8; 20] {
+    let mut key_block = [0u8; 64];
+    if key.len() > 64 {
+        let hashed = sha1_digest(key);
+        key_block[..20].copy_from_slice(&hashed);
+    } else {
+        key_block[..key.len()].copy_from_slice(key);
+    }
+
+    let mut o_key_pad = [0x5cu8; 64];
+    let mut i_key_pad = [0x36u8; 64];
+    for i in 0..64 {
+        o_key_pad[i] ^= key_block[i];
+        i_key_pad[i] ^= key_block[i];
+    }
+
+    let mut inner = Vec::with_capacity(64 + message.len());
+    inner.extend_from_slice(&i_key_pad);
+    inner.extend_from_slice(message);
+    let inner_hash = sha1_digest(&inner);
+
+    let mut outer = Vec::with_capacity(64 + 20);
+    outer.extend_from_slice(&o_key_pad);
+    outer.extend_from_slice(&inner_hash);
+    sha1_digest(&outer)
+}
+
+pub fn verify_totp_code(secret_b32: &str, code: &str, unix_secs: u64) -> bool {
+    let trimmed = code.trim();
+    if trimmed.len() != 6 || !trimmed.bytes().all(|b| b.is_ascii_digit()) {
+        return false;
+    }
+    let Some(secret) = decode_base32(secret_b32) else {
+        return false;
+    };
+    let step = unix_secs / 30;
+    for offset in [-1i64, 0, 1] {
+        let candidate_step = (step as i64) + offset;
+        if candidate_step < 0 {
+            continue;
+        }
+        let hash = hmac_sha1(&secret, &(candidate_step as u64).to_be_bytes());
+        let off = (hash[19] & 0x0f) as usize;
+        let binary = ((u32::from(hash[off]) & 0x7f) << 24)
+            | (u32::from(hash[off + 1]) << 16)
+            | (u32::from(hash[off + 2]) << 8)
+            | u32::from(hash[off + 3]);
+        let otp = format!("{:06}", binary % 1_000_000);
+        if otp == trimmed {
+            return true;
+        }
+    }
+    false
+}
+
+fn extract_admin_token(headers: &HeaderMap) -> Option<String> {
+    if let Some(auth) = headers
+        .get("Authorization")
+        .and_then(|v| v.to_str().ok())
+        .map(str::trim)
+    {
+        if auth.len() >= 7 && auth[..7].eq_ignore_ascii_case("bearer ") {
+            let token = auth[7..].trim();
+            if !token.is_empty() {
+                return Some(token.to_string());
+            }
+        }
+    }
+
+    headers
         .get("X-Admin-Token")
         .and_then(|v| v.to_str().ok())
         .map(str::trim)
-        .unwrap_or("");
+        .filter(|v| !v.is_empty())
+        .map(str::to_string)
+}
 
-    let expected = admin_token();
-    if provided.is_empty() || provided != expected {
+fn authorize_admin(headers: &HeaderMap) -> Result<AdminUser, Response> {
+    let Some(provided) = extract_admin_token(headers) else {
         return Err((
             StatusCode::UNAUTHORIZED,
-            Json(json!({ "error": "Unauthorized: invalid or missing X-Admin-Token." })),
+            Json(json!({ "error": "Unauthorized: invalid or missing admin token." })),
         )
             .into_response());
+    };
+
+    if provided == admin_token() {
+        return Ok(AdminUser {
+            email: admin_email(),
+            name: "Fills Code Admin".to_string(),
+            role: "admin".to_string(),
+        });
     }
 
-    Ok(())
+    if let Ok(sessions) = admin_sessions().lock() {
+        if let Some(user) = sessions.get(&provided) {
+            return Ok(user.clone());
+        }
+    }
+
+    Err((
+        StatusCode::UNAUTHORIZED,
+        Json(json!({ "error": "Unauthorized: invalid or missing admin token." })),
+    )
+        .into_response())
+}
+
+fn validation_error(field: &str, message: &str) -> Response {
+    (
+        StatusCode::UNPROCESSABLE_ENTITY,
+        Json(json!({
+            "message": message,
+            "errors": {
+                field: [message]
+            }
+        })),
+    )
+        .into_response()
+}
+
+fn contact_rate_limit_key(headers: &HeaderMap) -> String {
+    if let Some(key) = headers
+        .get("X-RateLimit-Key")
+        .and_then(|v| v.to_str().ok())
+        .map(str::trim)
+        .filter(|v| !v.is_empty())
+    {
+        return key.to_string();
+    }
+
+    if let Some(forwarded) = headers
+        .get("X-Forwarded-For")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.split(',').next())
+        .map(str::trim)
+        .filter(|v| !v.is_empty())
+    {
+        return forwarded.to_string();
+    }
+
+    if let Some(real_ip) = headers
+        .get("X-Real-IP")
+        .and_then(|v| v.to_str().ok())
+        .map(str::trim)
+        .filter(|v| !v.is_empty())
+    {
+        return real_ip.to_string();
+    }
+
+    "global".to_string()
+}
+
+fn check_contact_rate_limit(key: &str) -> bool {
+    let map = CONTACT_RATE_LIMITS.get_or_init(|| Mutex::new(HashMap::new()));
+    let Ok(mut guard) = map.lock() else {
+        return true;
+    };
+    let now = Instant::now();
+    let entries = guard.entry(key.to_string()).or_default();
+    while let Some(&front) = entries.front() {
+        if now.duration_since(front) >= CONTACT_RATE_LIMIT_WINDOW {
+            entries.pop_front();
+        } else {
+            break;
+        }
+    }
+    if entries.len() >= CONTACT_RATE_LIMIT_MAX {
+        return false;
+    }
+    entries.push_back(now);
+    true
 }
 
 fn is_valid_email(email: &str) -> bool {
@@ -381,7 +711,7 @@ pub async fn get_content() -> Response {
         .into_response()
 }
 
-pub async fn submit_contact(Json(body): Json<ContactRequest>) -> Response {
+pub async fn submit_contact(headers: HeaderMap, Json(body): Json<ContactRequest>) -> Response {
     if !body.honeypot.trim().is_empty() {
         return (StatusCode::OK, Json(json!({ "ok": true }))).into_response();
     }
@@ -393,37 +723,29 @@ pub async fn submit_contact(Json(body): Json<ContactRequest>) -> Response {
     let locale_raw = body.locale.trim();
 
     if name.chars().count() < 2 || name.chars().count() > 100 {
-        return (
-            StatusCode::BAD_REQUEST,
-            Json(json!({ "error": "Name must be between 2 and 100 characters." })),
-        )
-            .into_response();
+        return validation_error("name", "Name must be between 2 and 100 characters.");
     }
     if !is_valid_email(email) {
-        return (
-            StatusCode::BAD_REQUEST,
-            Json(json!({ "error": "Valid email address is required." })),
-        )
-            .into_response();
+        return validation_error("email", "Please provide a valid email address.");
     }
     if subject.chars().count() > 150 {
-        return (
-            StatusCode::BAD_REQUEST,
-            Json(json!({ "error": "Subject must be 150 characters or fewer." })),
-        )
-            .into_response();
+        return validation_error("subject", "Subject must be 150 characters or fewer.");
     }
     if message.chars().count() < 10 || message.chars().count() > 2000 {
-        return (
-            StatusCode::BAD_REQUEST,
-            Json(json!({ "error": "Message must be between 10 and 2,000 characters." })),
-        )
-            .into_response();
+        return validation_error("message", "Message must be between 10 and 2,000 characters.");
     }
     if !locale_raw.is_empty() && locale_raw != "en" && locale_raw != "id" {
+        return validation_error("locale", "Locale must be either 'en' or 'id'.");
+    }
+
+    let rate_key = contact_rate_limit_key(&headers);
+    if !check_contact_rate_limit(&rate_key) {
         return (
-            StatusCode::BAD_REQUEST,
-            Json(json!({ "error": "Locale must be either 'en' or 'id'." })),
+            StatusCode::TOO_MANY_REQUESTS,
+            Json(json!({
+                "message": "Too many contact requests. Please try again in a minute.",
+                "error": "Too many contact requests. Please try again in a minute."
+            })),
         )
             .into_response();
     }
@@ -461,6 +783,186 @@ pub async fn submit_contact(Json(body): Json<ContactRequest>) -> Response {
         Json(json!({ "ok": true, "id": external_id })),
     )
         .into_response()
+}
+
+pub async fn admin_login(headers: HeaderMap, Json(body): Json<AdminLoginRequest>) -> Response {
+    let rate_key = contact_rate_limit_key(&headers);
+    if !check_admin_auth_rate_limit(&rate_key) {
+        return (
+            StatusCode::TOO_MANY_REQUESTS,
+            Json(json!({ "error": "Too many login attempts. Please wait a minute and try again." })),
+        )
+            .into_response();
+    }
+
+    let email = body.email.trim();
+    if email.is_empty() {
+        return validation_error("email", "Email is required.");
+    }
+    if body.password.is_empty() {
+        return validation_error("password", "Password is required.");
+    }
+
+    let expected_email = admin_email();
+    let expected_password = admin_password();
+
+    if !email.eq_ignore_ascii_case(&expected_email) || body.password != expected_password {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({
+                "message": "Invalid email or password.",
+                "error": "Invalid email or password."
+            })),
+        )
+            .into_response();
+    }
+
+    let user = AdminUser {
+        email: expected_email,
+        name: "Fills Code Admin".to_string(),
+        role: "admin".to_string(),
+    };
+
+    if admin_totp_secret().is_some() {
+        let pending_token = format!("fsc_totp_{}_{}", uuid_short(), uuid_short());
+        if let Ok(mut pending) = pending_totp_sessions().lock() {
+            let now = Instant::now();
+            pending.retain(|_, (_, created)| now.duration_since(*created) < PENDING_TOTP_TTL);
+            pending.insert(pending_token.clone(), (user.clone(), now));
+        }
+
+        return (
+            StatusCode::OK,
+            Json(json!({
+                "ok": true,
+                "requiresTotp": true,
+                "pendingToken": pending_token,
+                "user": user,
+            })),
+        )
+            .into_response();
+    }
+
+    let token = format!("fsc_admin_{}_{}", uuid_short(), uuid_short());
+    if let Ok(mut sessions) = admin_sessions().lock() {
+        sessions.insert(token.clone(), user.clone());
+    }
+
+    (
+        StatusCode::OK,
+        Json(json!({
+            "ok": true,
+            "requiresTotp": false,
+            "token": token,
+            "user": user,
+        })),
+    )
+        .into_response()
+}
+
+pub async fn admin_verify_totp(headers: HeaderMap, Json(body): Json<AdminTotpRequest>) -> Response {
+    let rate_key = contact_rate_limit_key(&headers);
+    if !check_admin_auth_rate_limit(&rate_key) {
+        return (
+            StatusCode::TOO_MANY_REQUESTS,
+            Json(json!({ "error": "Too many verification attempts. Please wait a minute and try again." })),
+        )
+            .into_response();
+    }
+
+    let Some(secret) = admin_totp_secret() else {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "TOTP verification is not configured on the server." })),
+        )
+            .into_response();
+    };
+
+    let pending_token = body.pending_token.trim();
+    if pending_token.is_empty() {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "Invalid or expired verification session." })),
+        )
+            .into_response();
+    }
+
+    let user = {
+        let Ok(mut pending) = pending_totp_sessions().lock() else {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "error": "Session store unavailable." })),
+            )
+                .into_response();
+        };
+        let now = Instant::now();
+        pending.retain(|_, (_, created)| now.duration_since(*created) < PENDING_TOTP_TTL);
+        pending.get(pending_token).map(|(u, _)| u.clone())
+    };
+
+    let Some(user) = user else {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "Invalid or expired verification session." })),
+        )
+            .into_response();
+    };
+
+    let now_secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+
+    if !verify_totp_code(&secret, &body.code, now_secs) {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "Invalid 6-digit authenticator code." })),
+        )
+            .into_response();
+    }
+
+    if let Ok(mut pending) = pending_totp_sessions().lock() {
+        pending.remove(pending_token);
+    }
+
+    let token = format!("fsc_admin_{}_{}", uuid_short(), uuid_short());
+    if let Ok(mut sessions) = admin_sessions().lock() {
+        sessions.insert(token.clone(), user.clone());
+    }
+
+    (
+        StatusCode::OK,
+        Json(json!({
+            "ok": true,
+            "token": token,
+            "user": user,
+        })),
+    )
+        .into_response()
+}
+
+pub async fn admin_me(headers: HeaderMap) -> Response {
+    match authorize_admin(&headers) {
+        Ok(user) => (
+            StatusCode::OK,
+            Json(json!({
+                "ok": true,
+                "user": user,
+            })),
+        )
+            .into_response(),
+        Err(resp) => resp,
+    }
+}
+
+pub async fn admin_logout(headers: HeaderMap) -> Response {
+    if let Some(token) = extract_admin_token(&headers) {
+        if let Ok(mut sessions) = admin_sessions().lock() {
+            sessions.remove(&token);
+        }
+    }
+
+    (StatusCode::OK, Json(json!({ "ok": true }))).into_response()
 }
 
 pub async fn admin_list_messages(headers: HeaderMap) -> Response {
@@ -708,6 +1210,114 @@ pub async fn admin_update_content(
             "ok": true,
             "snapshotKey": "public",
         })),
+    )
+        .into_response()
+}
+
+#[derive(Debug, db::FromRow)]
+struct SitemapSlugRow {
+    slug_en: String,
+    slug_id: String,
+}
+
+fn app_base_url() -> String {
+    std::env::var("APP_URL")
+        .ok()
+        .map(|v| v.trim().trim_end_matches('/').to_string())
+        .filter(|v| !v.is_empty())
+        .unwrap_or_else(|| "https://fillscode.tech".to_string())
+}
+
+fn xml_escape(input: &str) -> String {
+    input
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&apos;")
+}
+
+pub async fn robots_txt() -> Response {
+    let base_url = app_base_url();
+    let body = format!(
+        "User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/admin\n\nSitemap: {base_url}/sitemap.xml\n"
+    );
+
+    (
+        StatusCode::OK,
+        [("content-type", "text/plain; charset=utf-8")],
+        body,
+    )
+        .into_response()
+}
+
+pub async fn sitemap_xml() -> Response {
+    let base_url = app_base_url();
+    let mut paths: Vec<String> = vec![
+        "/".to_string(),
+        "/en".to_string(),
+        "/id".to_string(),
+        "/articles".to_string(),
+        "/certificates".to_string(),
+    ];
+
+    if let Ok(projects) = db::table("projects")
+        .select(["slug_en", "slug_id"])
+        .filter(col("status").eq("published"))
+        .order_by(col("sort_order").asc())
+        .get::<SitemapSlugRow>()
+        .await
+    {
+        for p in projects {
+            if !p.slug_en.trim().is_empty() {
+                paths.push(format!("/projects/{}", p.slug_en.trim()));
+                paths.push(format!("/en/projects/{}", p.slug_en.trim()));
+            }
+            if !p.slug_id.trim().is_empty() {
+                paths.push(format!("/id/projects/{}", p.slug_id.trim()));
+            }
+        }
+    }
+
+    if let Ok(articles) = db::table("articles")
+        .select(["slug_en", "slug_id"])
+        .filter(col("status").eq("published"))
+        .order_by(col("id").desc())
+        .get::<SitemapSlugRow>()
+        .await
+    {
+        for a in articles {
+            if !a.slug_en.trim().is_empty() {
+                paths.push(format!("/articles/{}", a.slug_en.trim()));
+                paths.push(format!("/en/articles/{}", a.slug_en.trim()));
+            }
+            if !a.slug_id.trim().is_empty() {
+                paths.push(format!("/id/articles/{}", a.slug_id.trim()));
+            }
+        }
+    }
+
+    let mut seen = HashSet::new();
+    let mut urls_xml = String::new();
+    for path in paths {
+        if seen.insert(path.clone()) {
+            let loc = if path == "/" {
+                format!("{base_url}/")
+            } else {
+                format!("{base_url}{path}")
+            };
+            urls_xml.push_str(&format!("  <url><loc>{}</loc></url>\n", xml_escape(&loc)));
+        }
+    }
+
+    let xml = format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n{urls_xml}</urlset>\n"
+    );
+
+    (
+        StatusCode::OK,
+        [("content-type", "application/xml; charset=utf-8")],
+        xml,
     )
         .into_response()
 }

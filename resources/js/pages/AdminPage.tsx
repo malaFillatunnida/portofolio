@@ -39,11 +39,6 @@ type AdminTab =
   | 'skills'
   | 'settings';
 
-const DEMO_ACCOUNTS = [
-  { email: 'fills@fillscode.com', name: 'Fills' },
-  { email: 'saxs@fillscode.com', name: 'Saxs' },
-];
-
 export const AdminPage: FC = () => {
   const {
     data,
@@ -62,6 +57,7 @@ export const AdminPage: FC = () => {
     addSkillGroup,
     deleteSkillGroup,
     updateSettings,
+    fetchAdminMessages,
     updateMessageStatus,
     updateMessageNote,
     deleteMessage,
@@ -85,16 +81,22 @@ export const AdminPage: FC = () => {
 
   // Auth state
   const [authStep, setAuthStep] = useState<'credentials' | 'totp' | 'authenticated'>(() => {
-    if (typeof window !== 'undefined' && window.sessionStorage.getItem('fc_admin_auth') === '1') {
+    if (
+      typeof window !== 'undefined' &&
+      window.sessionStorage.getItem('fc_admin_auth') === '1' &&
+      window.sessionStorage.getItem('fc_admin_token')
+    ) {
       return 'authenticated';
     }
     return 'credentials';
   });
-  const [loginEmail, setLoginEmail] = useState('fills@fillscode.com');
-  const [loginPassword, setLoginPassword] = useState('fillscode-admin');
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [pendingToken, setPendingToken] = useState('');
   const [totpCode, setTotpCode] = useState('');
   const [authError, setAuthError] = useState('');
-  const [activeAdmin, setActiveAdmin] = useState('Fills');
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
+  const [activeAdmin, setActiveAdmin] = useState('Admin');
 
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
 
@@ -145,36 +147,146 @@ export const AdminPage: FC = () => {
   // Settings state
   const [settingsSaved, setSettingsSaved] = useState(false);
 
-  const handleCredentialsSubmit = (e: React.FormEvent) => {
+  // Load inbox messages from backend whenever authenticated & viewing Inbox (or on initial auth)
+  useEffect(() => {
+    if (authStep === 'authenticated' && activeTab === 'messages') {
+      void fetchAdminMessages();
+    }
+  }, [authStep, activeTab, fetchAdminMessages]);
+
+  const handleCredentialsSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
-    const matched = DEMO_ACCOUNTS.find((a) => a.email.toLowerCase() === loginEmail.trim().toLowerCase());
-    if (!matched || loginPassword.length < 4) {
-      setAuthError('Invalid email or password.');
-      return;
+    setIsLoggingIn(true);
+
+    const email = loginEmail.trim();
+
+    try {
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          email,
+          password: loginPassword,
+        }),
+      });
+
+      const body = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        requiresTotp?: boolean;
+        pendingToken?: string;
+        token?: string;
+        name?: string;
+        user?: { name?: string };
+        error?: string;
+        message?: string;
+      } | null;
+
+      if (!res.ok) {
+        setAuthError(body?.error || body?.message || 'Invalid email or password.');
+        return;
+      }
+
+      setActiveAdmin(body?.user?.name || body?.name || 'Admin');
+
+      if (body?.requiresTotp) {
+        if (!body.pendingToken) {
+          setAuthError('Missing verification challenge from server.');
+          return;
+        }
+        setPendingToken(body.pendingToken);
+        setTotpCode('');
+        setAuthStep('totp');
+        return;
+      }
+
+      if (!body?.token) {
+        setAuthError('Authentication failed: missing session token.');
+        return;
+      }
+
+      if (typeof window !== 'undefined') {
+        window.sessionStorage.setItem('fc_admin_token', body.token);
+        window.sessionStorage.setItem('fc_admin_auth', '1');
+      }
+      setLoginPassword('');
+      setAuthStep('authenticated');
+    } catch {
+      setAuthError('Unable to reach authentication server.');
+    } finally {
+      setIsLoggingIn(false);
     }
-    setActiveAdmin(matched.name);
-    setAuthStep('totp');
   };
 
-  const handleTotpSubmit = (e: React.FormEvent) => {
+  const handleTotpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
-    if (!/^\d{6}$/.test(totpCode.trim())) {
-      setAuthError('Enter a valid 6-digit TOTP code (e.g. 123456).');
+    const code = totpCode.trim();
+    if (!/^\d{6}$/.test(code)) {
+      setAuthError('Enter a valid 6-digit authenticator code.');
       return;
     }
-    if (typeof window !== 'undefined') {
-      window.sessionStorage.setItem('fc_admin_auth', '1');
+
+    setIsLoggingIn(true);
+    try {
+      const res = await fetch('/api/admin/verify-totp', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          pendingToken,
+          code,
+        }),
+      });
+
+      const body = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        token?: string;
+        user?: { name?: string };
+        error?: string;
+        message?: string;
+      } | null;
+
+      if (!res.ok || !body?.token) {
+        setAuthError(body?.error || body?.message || 'Invalid authenticator code.');
+        return;
+      }
+
+      if (typeof window !== 'undefined') {
+        window.sessionStorage.setItem('fc_admin_token', body.token);
+        window.sessionStorage.setItem('fc_admin_auth', '1');
+      }
+      setPendingToken('');
+      setTotpCode('');
+      setLoginPassword('');
+      setAuthStep('authenticated');
+    } catch {
+      setAuthError('Unable to verify authenticator code.');
+    } finally {
+      setIsLoggingIn(false);
     }
-    setAuthStep('authenticated');
   };
 
   const handleLogout = () => {
     if (typeof window !== 'undefined') {
+      const token = window.sessionStorage.getItem('fc_admin_token');
+      if (token) {
+        void fetch('/api/admin/logout', {
+          method: 'POST',
+          headers: { 'X-Admin-Token': token },
+        }).catch(() => {});
+      }
       window.sessionStorage.removeItem('fc_admin_auth');
+      window.sessionStorage.removeItem('fc_admin_token');
     }
+    setPendingToken('');
     setTotpCode('');
+    setLoginPassword('');
     setAuthStep('credentials');
   };
 
@@ -198,22 +310,19 @@ export const AdminPage: FC = () => {
           </div>
 
           {authStep === 'credentials' ? (
-            <form onSubmit={handleCredentialsSubmit} className="space-y-4">
-              <div className="rounded-xl border border-[#8975FF]/25 bg-[#8975FF]/10 p-3.5 text-xs text-[#D2D6E4]">
-                <p className="font-semibold text-[#A99BFF] mb-1">Demo Credentials</p>
-                <p>Email: fills@fillscode.com or saxs@fillscode.com</p>
-                <p>Password: fillscode-admin</p>
-              </div>
-
+            <form onSubmit={handleCredentialsSubmit} autoComplete="off" className="space-y-4">
               <div>
                 <label className="block text-xs uppercase tracking-wider text-[#A5A9B7] mb-1.5">
                   Email
                 </label>
                 <input
                   type="email"
+                  name="admin_email"
+                  autoComplete="off"
                   required
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
+                  placeholder="admin@fillscode.tech"
                   className="w-full rounded-xl border border-white/15 bg-[#0D0F16] px-4 py-2.5 text-sm text-[#F4F5FA] focus:border-[#8975FF] focus:outline-none"
                 />
               </div>
@@ -224,6 +333,8 @@ export const AdminPage: FC = () => {
                 </label>
                 <input
                   type="password"
+                  name="admin_password"
+                  autoComplete="new-password"
                   required
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
@@ -235,16 +346,17 @@ export const AdminPage: FC = () => {
 
               <button
                 type="submit"
-                className="w-full rounded-full bg-white py-3 text-sm font-semibold text-[#08090D] hover:bg-white/90 cursor-pointer"
+                disabled={isLoggingIn}
+                className="w-full rounded-full bg-white py-3 text-sm font-semibold text-[#08090D] hover:bg-white/90 disabled:opacity-60 cursor-pointer"
               >
-                Continue to 2FA
+                {isLoggingIn ? 'Signing in...' : 'Sign In'}
               </button>
             </form>
           ) : (
-            <form onSubmit={handleTotpSubmit} className="space-y-4">
+            <form onSubmit={handleTotpSubmit} autoComplete="off" className="space-y-4">
               <div className="rounded-xl border border-[#8975FF]/25 bg-[#8975FF]/10 p-3.5 text-xs text-[#D2D6E4]">
                 <p className="font-semibold text-[#A99BFF] mb-1">2FA TOTP Verification ({activeAdmin})</p>
-                <p>Enter any 6-digit TOTP code (e.g. <code className="font-mono text-white">123456</code>).</p>
+                <p>Enter the 6-digit verification code from your authenticator app.</p>
               </div>
 
               <div>
@@ -255,9 +367,11 @@ export const AdminPage: FC = () => {
                   <KeyRound className="absolute left-3.5 top-3 h-4 w-4 text-[#737989]" />
                   <input
                     type="text"
+                    name="totp_code"
+                    autoComplete="one-time-code"
                     inputMode="numeric"
                     maxLength={6}
-                    placeholder="123456"
+                    placeholder="000000"
                     value={totpCode}
                     onChange={(e) => setTotpCode(e.target.value)}
                     className="w-full rounded-xl border border-white/15 bg-[#0D0F16] pl-10 pr-4 py-2.5 font-mono text-sm tracking-[0.25em] text-[#F4F5FA] focus:border-[#8975FF] focus:outline-none"
@@ -270,16 +384,22 @@ export const AdminPage: FC = () => {
               <div className="flex gap-3">
                 <button
                   type="button"
-                  onClick={() => setAuthStep('credentials')}
+                  onClick={() => {
+                    setPendingToken('');
+                    setTotpCode('');
+                    setAuthError('');
+                    setAuthStep('credentials');
+                  }}
                   className="flex-1 rounded-full border border-white/15 py-2.5 text-sm text-[#A5A9B7] hover:text-white cursor-pointer"
                 >
                   Back
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 rounded-full bg-gradient-to-r from-[#8975FF] to-[#668BFF] py-2.5 text-sm font-semibold text-[#08090D] cursor-pointer"
+                  disabled={isLoggingIn}
+                  className="flex-1 rounded-full bg-gradient-to-r from-[#8975FF] to-[#668BFF] py-2.5 text-sm font-semibold text-[#08090D] disabled:opacity-60 cursor-pointer"
                 >
-                  Verify & Enter
+                  {isLoggingIn ? 'Verifying...' : 'Verify & Enter'}
                 </button>
               </div>
             </form>

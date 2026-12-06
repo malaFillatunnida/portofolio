@@ -1,16 +1,31 @@
+FROM node:24-bookworm-slim AS frontend-builder
+WORKDIR /app
+COPY package.json ./
+RUN npm install
+COPY resources ./resources
+COPY public ./public
+COPY vite.config.ts tsconfig.json ./
+RUN npm run build
+
 FROM rust:bookworm AS rust-builder
 WORKDIR /app
 RUN rustup update stable && rustup default stable
-RUN apt-get update && apt-get install -y curl nodejs npm && rm -rf /var/lib/apt/lists/*
-COPY . .
-RUN npm install && npm run build
+COPY Cargo.toml Cargo.lock build.rs ./
+COPY src ./src
+COPY database ./database
+COPY .cargo ./.cargo
 RUN cargo build --release
 
 FROM debian:bookworm-slim
 WORKDIR /app
 RUN apt-get update && apt-get install -y ca-certificates curl && rm -rf /var/lib/apt/lists/*
+RUN mkdir -p /app/storage && touch /app/storage/database.sqlite
 COPY --from=rust-builder /app/target/release/fillscode-laravel /usr/local/bin/fillscode-laravel
-COPY --from=rust-builder /app/public /app/public
-COPY --from=rust-builder /app/resources/views /app/resources/views
+COPY --from=frontend-builder /app/public /app/public
+COPY resources/views /app/resources/views
+ENV SERVER_HOST=0.0.0.0
+ENV SERVER_PORT=8000
+ENV DB_CONNECTION=sqlite
+ENV DATABASE_URL=sqlite:///app/storage/database.sqlite
 EXPOSE 8000
-CMD ["fillscode-laravel"]
+CMD ["sh", "-c", "fillscode-laravel migrate --force --seed || true; exec fillscode-laravel"]

@@ -8,8 +8,8 @@ services:
       MYSQL_USER: ${MYSQL_USER:-fillscode}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:-fillscode_secret}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_secret}
-    ports:
-      - "3306:3306"
+    expose:
+      - "3306"
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
@@ -19,9 +19,7 @@ services:
       retries: 5
 
   app:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    image: ghcr.io/malafillatunnida/portofolio:latest
     container_name: fillscode-app
     restart: unless-stopped
     depends_on:
@@ -33,6 +31,8 @@ services:
       APP_ENV: production
       APP_DEBUG: "false"
       APP_URL: https://fillscode.tech
+      SERVER_HOST: 0.0.0.0
+      SERVER_PORT: 8000
       DB_CONNECTION: mysql
       DATABASE_URL: mysql://${MYSQL_USER:-fillscode}:${MYSQL_PASSWORD:-fillscode_secret}@db:3306/${MYSQL_DATABASE:-fillscode}
     healthcheck:

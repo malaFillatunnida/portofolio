@@ -43,7 +43,7 @@ pub async fn seed_portfolio_tables() -> laravel::Result<()> {
                 cover: "/assets/porto/Thumbnail_03_DuitAI.jpg",
                 gallery_json: "[\"/assets/porto/Thumbnail_03_DuitAI.jpg\"]",
                 tech_tags_json: "[\"React\",\"TypeScript\",\"Tailwind CSS\",\"AI Integration\",\"UI/UX\"]",
-                demo_url: Some("https://fillscode.dev/projects/duitai"),
+                demo_url: Some("https://fillscode.tech/projects/duitai"),
                 repo_url: None::<&str>,
                 status: "published",
                 featured: true,
@@ -163,7 +163,7 @@ pub async fn seed_portfolio_tables() -> laravel::Result<()> {
                 bio_en: "Specializes in systems architecture, Rust/TypeScript backends, and high-craft web applications.",
                 bio_id: "Berfokus pada arsitektur sistem, backend Rust/TypeScript, dan aplikasi web berpresisi tinggi.",
                 portrait: "/assets/image/fills.webp",
-                socials_json: "[{\"label\":\"GitHub\",\"href\":\"https://github.com/fillscode\"}]",
+                socials_json: "[{\"label\":\"GitHub\",\"href\":\"https://github.com/malaFillatunnida\"},{\"label\":\"Instagram\",\"href\":\"https://instagram.com/fills_code\"},{\"label\":\"Facebook\",\"href\":\"https://facebook.com/fillscode\"}]",
                 specialties_json: Some("[\"Rust\",\"TypeScript\",\"React\",\"MySQL\"]"),
                 sort_order: 1,
             },
@@ -180,7 +180,7 @@ pub async fn seed_portfolio_tables() -> laravel::Result<()> {
                 bio_en: "Crafts editorial interfaces, design systems, and tactile motion choreography.",
                 bio_id: "Merancang antarmuka editorial, sistem desain, dan koreografi gerak yang halus.",
                 portrait: "/assets/image/saxs.webp",
-                socials_json: "[{\"label\":\"Dribbble\",\"href\":\"https://dribbble.com/fillscode\"}]",
+                socials_json: "[{\"label\":\"GitHub\",\"href\":\"https://github.com/malaFillatunnida\"},{\"label\":\"Instagram\",\"href\":\"https://instagram.com/fills_code\"},{\"label\":\"Facebook\",\"href\":\"https://facebook.com/fillscode\"}]",
                 specialties_json: Some("[\"UI/UX\",\"Design Systems\",\"Motion\",\"Branding\"]"),
                 sort_order: 2,
             },
@@ -257,7 +257,7 @@ pub async fn seed_portfolio_tables() -> laravel::Result<()> {
                 "cover": "/assets/porto/Thumbnail_03_DuitAI.jpg",
                 "gallery": ["/assets/porto/Thumbnail_03_DuitAI.jpg"],
                 "tags": ["React", "TypeScript", "Tailwind CSS", "AI Integration", "UI/UX"],
-                "href": "https://fillscode.dev/projects/duitai",
+                "href": "https://fillscode.tech/projects/duitai",
                 "status": "published",
                 "featured": true,
                 "order": 1,
@@ -352,7 +352,7 @@ pub async fn seed_portfolio_tables() -> laravel::Result<()> {
                     "id": "Berfokus pada arsitektur sistem, backend Rust/TypeScript, dan aplikasi web berpresisi tinggi."
                 },
                 "portrait": "/assets/image/fills.webp",
-                "socials": [{ "label": "GitHub", "href": "https://github.com/fillscode" }],
+                "socials": [{ "label": "GitHub", "href": "https://github.com/malaFillatunnida" }, { "label": "Instagram", "href": "https://instagram.com/fills_code" }, { "label": "Facebook", "href": "https://facebook.com/fillscode" }],
                 "specialties": ["Rust", "TypeScript", "React", "MySQL"]
             },
             {
@@ -364,7 +364,7 @@ pub async fn seed_portfolio_tables() -> laravel::Result<()> {
                     "id": "Merancang antarmuka editorial, sistem desain, dan koreografi gerak yang halus."
                 },
                 "portrait": "/assets/image/saxs.webp",
-                "socials": [{ "label": "Dribbble", "href": "https://dribbble.com/fillscode" }],
+                "socials": [{ "label": "GitHub", "href": "https://github.com/malaFillatunnida" }, { "label": "Instagram", "href": "https://instagram.com/fills_code" }, { "label": "Facebook", "href": "https://facebook.com/fillscode" }],
                 "specialties": ["UI/UX", "Design Systems", "Motion", "Branding"]
             }
         ],

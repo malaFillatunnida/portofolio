@@ -142,7 +142,7 @@ export const PortfolioSection: FC = () => {
           action={
             <Link
               to="/projects"
-              className="group inline-flex items-center gap-2 rounded-full border border-[rgba(235,239,255,0.16)] bg-[rgba(20,22,31,0.68)] px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#F4F5FA] backdrop-blur-md transition-all hover:border-[rgba(137,117,255,0.45)] hover:bg-[rgba(137,117,255,0.16)]"
+              className="group inline-flex items-center gap-2 rounded-full border border-[rgba(235,239,255,0.16)] bg-[rgba(20,22,31,0.68)] px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#F4F5FA] backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[rgba(137,117,255,0.45)] hover:bg-[rgba(137,117,255,0.16)] hover:shadow-[0_0_24px_rgba(137,117,255,0.28)] active:scale-95 touch-manipulation"
             >
               <span>{isId ? 'Lihat Semua Proyek' : 'View All Projects'}</span>
               <ArrowUpRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -341,7 +341,7 @@ export const PortfolioSection: FC = () => {
                 type="button"
                 onClick={goPrev}
                 aria-label={isId ? 'Proyek sebelumnya' : 'Previous project'}
-                className="flex h-11 w-11 items-center justify-center rounded-full border border-[rgba(235,239,255,0.16)] bg-[rgba(20,22,31,0.72)] text-[#F4F5FA] backdrop-blur-md transition-all hover:border-[rgba(137,117,255,0.5)] hover:bg-[rgba(137,117,255,0.16)] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8975FF]"
+                className="flex h-11 w-11 items-center justify-center rounded-full border border-[rgba(235,239,255,0.16)] bg-[rgba(20,22,31,0.72)] text-[#F4F5FA] backdrop-blur-md transition-all duration-200 hover:border-[rgba(137,117,255,0.5)] hover:bg-[rgba(137,117,255,0.16)] hover:shadow-[0_0_24px_rgba(137,117,255,0.28)] active:scale-95 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8975FF]"
               >
                 <ArrowLeft className="h-4 w-4" />
               </button>
@@ -349,7 +349,7 @@ export const PortfolioSection: FC = () => {
                 type="button"
                 onClick={goNext}
                 aria-label={isId ? 'Proyek berikutnya' : 'Next project'}
-                className="flex h-11 w-11 items-center justify-center rounded-full border border-[rgba(235,239,255,0.16)] bg-[rgba(20,22,31,0.72)] text-[#F4F5FA] backdrop-blur-md transition-all hover:border-[rgba(137,117,255,0.5)] hover:bg-[rgba(137,117,255,0.16)] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8975FF]"
+                className="flex h-11 w-11 items-center justify-center rounded-full border border-[rgba(235,239,255,0.16)] bg-[rgba(20,22,31,0.72)] text-[#F4F5FA] backdrop-blur-md transition-all duration-200 hover:border-[rgba(137,117,255,0.5)] hover:bg-[rgba(137,117,255,0.16)] hover:shadow-[0_0_24px_rgba(137,117,255,0.28)] active:scale-95 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8975FF]"
               >
                 <ArrowRight className="h-4 w-4" />
               </button>

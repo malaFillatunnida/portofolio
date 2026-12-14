@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 360" fill="none">
+  <defs>
+    <radialGradient id="headShell3D" cx="35%" cy="25%" r="75%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="52%" stop-color="#EDF3FC"/>
+      <stop offset="82%" stop-color="#C8DAF0"/>
+      <stop offset="100%" stop-color="#8FAFD8"/>
+    </radialGradient>
+    <radialGradient id="torsoShell3D" cx="35%" cy="20%" r="80%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#E5EFFB"/>
+      <stop offset="85%" stop-color="#BFD3EC"/>
+      <stop offset="100%" stop-color="#82A4D1"/>
+    </radialGradient>
+    <linearGradient id="arm3D" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="60%" stop-color="#D8E6F7"/>
+      <stop offset="100%" stop-color="#96B6DE"/>
+    </linearGradient>
+    <radialGradient id="cyanHand3D" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#A5F3FC"/>
+      <stop offset="55%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </radialGradient>
+    <linearGradient id="visor3D" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#132242"/>
+      <stop offset="45%" stop-color="#070D1A"/>
+      <stop offset="100%" stop-color="#03060C"/>
+    </linearGradient>
+    <linearGradient id="glassShine" x1="0%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.32"/>
+      <stop offset="45%" stop-color="#67E8F9" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="blueMetal3D" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#60A5FA"/>
+      <stop offset="50%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#7C3AED"/>
+    </linearGradient>
+    <linearGradient id="eyeGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#A5F3FC"/>
+      <stop offset="100%" stop-color="#22D3EE"/>
+    </linearGradient>
+    <filter id="softGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="neonGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="5.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="dropShadow3D" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#02040A" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+
+  <ellipse cx="170" cy="336" rx="68" ry="13" fill="#287EFF" fill-opacity="0.24" filter="url(#neonGlow)"/>
+
+  <g transform="rotate(-3 170 210)" filter="url(#dropShadow3D)">
+    <path d="M 140 292 L 200 292 L 186 316 L 154 316 Z" fill="#0F1C36"/>
+    <ellipse cx="170" cy="316" rx="18" ry="6" fill="#67E8F9" filter="url(#neonGlow)"/>
+    
+          <g transform="rotate(24 98 212)">
+            <rect x="82" y="206" width="32" height="72" rx="16" fill="url(#arm3D)"/>
+            <ellipse cx="98" cy="272" rx="14" ry="12" fill="url(#cyanHand3D)"/>
+          </g>
+        
+    
+          <g transform="rotate(-114 244 212)">
+            <rect x="228" y="206" width="32" height="74" rx="16" fill="url(#arm3D)"/>
+            <ellipse cx="244" cy="274" rx="15" ry="13" fill="url(#cyanHand3D)" filter="url(#softGlow)"/>
+          </g>
+        
+    <rect x="104" y="198" width="132" height="102" rx="50" fill="url(#torsoShell3D)"/>
+    <path d="M 122 214 Q 170 202 218 214" stroke="#FFFFFF" stroke-opacity="0.65" stroke-width="3" stroke-linecap="round"/>
+    <ellipse cx="170" cy="200" rx="46" ry="11" fill="#091122"/>
+    <rect x="146" y="232" width="48" height="34" rx="15" fill="#080F1E" stroke="url(#blueMetal3D)" stroke-width="3"/>
+    <path d="M 162 241 L 179 249 L 162 257 Z" fill="#67E8F9" filter="url(#softGlow)"/>
+  </g>
+
+  <g transform="rotate(-5 170 125)" filter="url(#dropShadow3D)">
+    <ellipse cx="64" cy="134" rx="16" ry="36" fill="url(#blueMetal3D)"/>
+    <ellipse cx="64" cy="134" rx="9" ry="23" fill="#060B16"/>
+    <ellipse cx="276" cy="134" rx="16" ry="36" fill="url(#blueMetal3D)"/>
+    <ellipse cx="276" cy="134" rx="9" ry="23" fill="#060B16"/>
+    <rect x="68" y="62" width="204" height="146" rx="62" fill="url(#headShell3D)"/>
+    <path d="M 104 74 Q 170 62 236 74" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="4" stroke-linecap="round"/>
+    <path d="M 136 62 Q 170 78 204 62" fill="url(#blueMetal3D)"/>
+    <rect x="88" y="88" width="164" height="100" rx="42" fill="#16284C"/>
+    <rect x="92" y="92" width="156" height="92" rx="38" fill="url(#visor3D)"/>
+    <path d="M 108 100 Q 170 90 232 100 Q 238 122 220 132 Q 158 118 104 134 Z" fill="url(#glassShine)"/>
+    
+          <path d="M 122 134 Q 137 113 152 134" stroke="#67E8F9" stroke-width="9" stroke-linecap="round" fill="none" filter="url(#neonGlow)"/>
+          <path d="M 188 134 Q 203 113 218 134" stroke="#67E8F9" stroke-width="9" stroke-linecap="round" fill="none" filter="url(#neonGlow)"/>
+          <path d="M 155 154 Q 170 169 185 154" stroke="#67E8F9" stroke-width="7" stroke-linecap="round" fill="none" filter="url(#neonGlow)"/>
+          <ellipse cx="122" cy="146" rx="10" ry="5" fill="#A99BFF" fill-opacity="0.45"/>
+          <ellipse cx="218" cy="146" rx="10" ry="5" fill="#A99BFF" fill-opacity="0.45"/>
+        
+  </g>
+
+  
+          <path d="M 278 58 L 283 73 L 298 78 L 283 83 L 278 98 L 273 83 L 258 78 L 273 73 Z" fill="#67E8F9" filter="url(#neonGlow)"/>
+          <circle cx="62" cy="86" r="5" fill="#A99BFF" filter="url(#softGlow)"/>
+        
+</svg>

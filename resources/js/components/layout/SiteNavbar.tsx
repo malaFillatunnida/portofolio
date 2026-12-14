@@ -154,14 +154,18 @@ export const SiteNavbar: FC = () => {
               : 'h-[66px] md:h-[76px] px-4 md:px-6 bg-[rgba(20,22,31,0.64)] border-[rgba(235,239,255,0.14)] shadow-[0_20px_70px_rgba(0,0,0,0.38)]'
           } backdrop-blur-[22px]`}
         >
-          {/* Left: FC Monogram + fills code wordmark */}
+          {/* Left: Brand symbol + fills code wordmark */}
           <button
             type="button"
             onClick={() => scrollToTarget('home')}
-            className="group flex items-center gap-2.5 rounded-full py-1 pr-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8975FF]"
+            className="group flex items-center gap-2.5 rounded-full py-1 pr-2 text-left transition-transform duration-200 active:scale-95 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8975FF]"
           >
-            <span className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[rgba(235,239,255,0.20)] bg-gradient-to-br from-[#8975FF]/30 via-[#668BFF]/20 to-transparent text-xs font-bold tracking-wider text-[#F4F5FA] shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] transition-transform duration-200 group-hover:scale-105">
-              FC
+            <span className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[rgba(235,239,255,0.20)] bg-gradient-to-br from-[#8975FF]/30 via-[#668BFF]/20 to-transparent shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] transition-transform duration-200 group-hover:scale-105">
+              <img
+                src="/assets/brand/fillscode-symbol-white.svg"
+                alt="Fills Code"
+                className="h-6 w-6 object-contain"
+              />
             </span>
             <span className="text-[15px] md:text-base font-semibold tracking-[-0.02em] text-[#F4F5FA]">
               fills code
@@ -228,7 +232,7 @@ export const SiteNavbar: FC = () => {
             <button
               type="button"
               onClick={handleContactClick}
-              className="hidden sm:inline-flex items-center justify-center rounded-full bg-[#F4F5FA] px-4 md:px-5 py-2 text-xs md:text-sm font-semibold text-[#08090D] shadow-[0_0_24px_rgba(137,117,255,0.18)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_0_32px_rgba(137,117,255,0.32)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8975FF]"
+              className="hidden sm:inline-flex items-center justify-center rounded-full bg-[#F4F5FA] px-4 md:px-5 py-2 text-xs md:text-sm font-semibold text-[#08090D] shadow-[0_0_24px_rgba(137,117,255,0.18)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_0_24px_rgba(137,117,255,0.28)] active:scale-95 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8975FF]"
             >
               {currentLocale === 'id' ? 'Hubungi Saya' : 'Contact Me'}
             </button>
@@ -241,7 +245,7 @@ export const SiteNavbar: FC = () => {
                 currentLocale === 'id' ? 'Buka menu navigasi' : 'Open navigation menu'
               }
               aria-expanded={mobileOpen}
-              className="flex lg:hidden h-10 w-10 items-center justify-center rounded-full border border-[rgba(235,239,255,0.16)] bg-[rgba(20,22,31,0.7)] text-[#F4F5FA] transition-colors hover:border-[rgba(137,117,255,0.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8975FF]"
+              className="flex lg:hidden h-10 w-10 items-center justify-center rounded-full border border-[rgba(235,239,255,0.16)] bg-[rgba(20,22,31,0.7)] text-[#F4F5FA] transition-all duration-200 hover:border-[rgba(137,117,255,0.45)] hover:shadow-[0_0_24px_rgba(137,117,255,0.28)] active:scale-95 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8975FF]"
             >
               <Menu className="h-4.5 w-4.5" />
             </button>

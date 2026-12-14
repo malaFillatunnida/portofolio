@@ -101,7 +101,7 @@ export const HomePage: FC<HomePageProps> = ({ forcedLocale }) => {
           type="button"
           onClick={handleReplayEntrance}
           aria-label={locale === 'id' ? 'Putar ulang intro' : 'Replay intro'}
-          className="fixed bottom-4 left-4 z-40 hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[rgba(235,239,255,0.14)] bg-[rgba(14,16,24,0.78)] px-3 py-1.5 text-[11px] font-medium text-[#A1A8B8] backdrop-blur-md transition-colors hover:border-[rgba(137,117,255,0.45)] hover:text-[#F4F5FA] cursor-pointer"
+          className="fixed bottom-4 left-4 z-40 inline-flex items-center gap-1.5 rounded-full border border-[rgba(235,239,255,0.14)] bg-[rgba(14,16,24,0.78)] px-3 py-1.5 text-[11px] font-medium text-[#A1A8B8] backdrop-blur-md transition-all duration-200 hover:border-[rgba(137,117,255,0.45)] hover:text-[#F4F5FA] hover:shadow-[0_0_24px_rgba(137,117,255,0.28)] active:scale-95 touch-manipulation cursor-pointer"
         >
           <Sparkles className="h-3 w-3 text-[#8ACBFF]" />
           <span>{locale === 'id' ? 'Intro' : 'Replay Intro'}</span>

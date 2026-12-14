@@ -208,7 +208,7 @@ export const HeroSection: FC = () => {
               <button
                 type="button"
                 onClick={() => scrollToSection('work')}
-                className="group inline-flex items-center gap-2 rounded-full bg-[#F4F5FA] px-6 py-3.5 text-sm font-semibold text-[#08090D] shadow-[0_0_30px_rgba(137,117,255,0.22)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_0_38px_rgba(137,117,255,0.36)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8975FF]"
+                className="group inline-flex items-center gap-2 rounded-full bg-[#F4F5FA] px-6 py-3.5 text-sm font-semibold text-[#08090D] shadow-[0_0_30px_rgba(137,117,255,0.22)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_0_24px_rgba(137,117,255,0.28)] active:scale-95 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8975FF]"
               >
                 <span>{isId ? 'Lihat Karya' : 'View My Work'}</span>
                 <ArrowUpRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -217,7 +217,7 @@ export const HeroSection: FC = () => {
               <button
                 type="button"
                 onClick={() => scrollToSection('contact')}
-                className="inline-flex items-center gap-2 rounded-full border border-[rgba(235,239,255,0.18)] bg-[rgba(20,22,31,0.6)] px-6 py-3.5 text-sm font-semibold text-[#F4F5FA] backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[rgba(137,117,255,0.45)] hover:bg-[rgba(25,28,39,0.8)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8975FF]"
+                className="inline-flex items-center gap-2 rounded-full border border-[rgba(235,239,255,0.18)] bg-[rgba(20,22,31,0.6)] px-6 py-3.5 text-sm font-semibold text-[#F4F5FA] backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[rgba(137,117,255,0.45)] hover:bg-[rgba(25,28,39,0.8)] hover:shadow-[0_0_24px_rgba(137,117,255,0.28)] active:scale-95 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8975FF]"
               >
                 <span>{isId ? 'Hubungi Saya' : 'Contact Me'}</span>
               </button>

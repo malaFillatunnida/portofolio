@@ -44,7 +44,7 @@ export const ArticlesSection: FC = () => {
           action={
             <Link
               to="/articles"
-              className="group inline-flex items-center gap-2 rounded-full border border-[rgba(235,239,255,0.16)] bg-[rgba(20,22,31,0.68)] px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#F4F5FA] backdrop-blur-md transition-all hover:border-[rgba(137,117,255,0.45)] hover:bg-[rgba(137,117,255,0.16)]"
+              className="group inline-flex items-center gap-2 rounded-full border border-[rgba(235,239,255,0.16)] bg-[rgba(20,22,31,0.68)] px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#F4F5FA] backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[rgba(137,117,255,0.45)] hover:bg-[rgba(137,117,255,0.16)] hover:shadow-[0_0_24px_rgba(137,117,255,0.28)] active:scale-95 touch-manipulation"
             >
               <span>{isId ? 'Semua Artikel' : 'View All Articles'}</span>
               <ArrowUpRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />

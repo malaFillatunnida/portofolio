@@ -54,7 +54,10 @@ export const EntranceExperience: FC<EntranceExperienceProps> = ({
     }
     setPhase('unlocked');
     const el = rootRef.current;
-    if (!el) {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!el || prefersReduced) {
       startLenis();
       onComplete();
       return;
@@ -83,14 +86,26 @@ export const EntranceExperience: FC<EntranceExperienceProps> = ({
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
+    stopLenis();
+
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced) {
-      startLenis();
-      onComplete();
-      return;
+      // Show Greeting Card immediately ready to tap/click without heavy animations
+      setPhase('card');
+      setCardInteractive(true);
+      if (cardAnchorRef.current) {
+        gsap.set(cardAnchorRef.current, { y: '0vh', rotation: 0, opacity: 1 });
+      }
+      if (stringPathRef.current) {
+        gsap.set(stringPathRef.current, { opacity: 1 });
+      }
+      return () => {
+        if (autoUnlockTimerRef.current) {
+          window.clearTimeout(autoUnlockTimerRef.current);
+        }
+        startLenis();
+      };
     }
-
-    stopLenis();
 
     const ctx = gsap.context(() => {
       const introTl = gsap.timeline();
@@ -209,6 +224,35 @@ export const EntranceExperience: FC<EntranceExperienceProps> = ({
     hasTriggeredPullRef.current = true;
     setCardInteractive(false);
     setPhase('revealing');
+
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReduced) {
+      if (cardAnchorRef.current) {
+        cardAnchorRef.current.style.zIndex = '0';
+        cardAnchorRef.current.style.pointerEvents = 'none';
+        gsap.set(cardAnchorRef.current, { opacity: 0 });
+      }
+      if (revealLayerRef.current) {
+        gsap.set(revealLayerRef.current, {
+          clipPath: 'circle(150% at 50% 50%)',
+          opacity: 1,
+        });
+      }
+      if (mascotGroupRef.current) {
+        gsap.set(mascotGroupRef.current, { scale: 1, y: 0, opacity: 1 });
+      }
+      if (welcomeSubRef.current) {
+        gsap.set(welcomeSubRef.current, { y: 0, opacity: 1 });
+      }
+      setPhase('welcome');
+      autoUnlockTimerRef.current = window.setTimeout(() => {
+        finishEntrance();
+      }, 1800);
+      return;
+    }
 
     const revealTl = gsap.timeline();
 
@@ -366,7 +410,7 @@ export const EntranceExperience: FC<EntranceExperienceProps> = ({
       <button
         type="button"
         onClick={handleSkip}
-        className="fixed top-5 right-5 z-[120] rounded-full border border-white/15 bg-[#0D111E]/80 px-4 py-1.5 text-xs font-medium tracking-wider uppercase text-[#A1A8B8] backdrop-blur-md transition-colors hover:border-cyan-400/50 hover:text-white cursor-pointer"
+        className="fixed top-5 right-5 z-[120] rounded-full border border-white/15 bg-[#0D111E]/80 px-4 py-1.5 text-xs font-medium tracking-wider uppercase text-[#A1A8B8] backdrop-blur-md transition-all duration-200 hover:border-cyan-400/50 hover:text-white hover:shadow-[0_0_24px_rgba(137,117,255,0.28)] active:scale-95 touch-manipulation cursor-pointer"
       >
         {locale === 'id' ? 'Lewati' : 'Skip'}
       </button>
@@ -378,9 +422,11 @@ export const EntranceExperience: FC<EntranceExperienceProps> = ({
         }`}
       >
         <div className="fc-shard-logo relative flex h-24 w-24 items-center justify-center rounded-3xl border border-cyan-400/35 bg-[#0B1020]/90 shadow-[0_0_60px_rgba(34,211,238,0.28)]">
-          <span className="text-3xl font-bold tracking-wider bg-gradient-to-br from-cyan-300 via-[#668BFF] to-[#8975FF] bg-clip-text text-transparent">
-            FC
-          </span>
+          <img
+            src="/assets/brand/fillscode-symbol-white.svg"
+            alt="Fills Code"
+            className="h-12 w-12 object-contain"
+          />
           <span className="absolute -inset-2 rounded-[28px] border border-cyan-400/20 animate-ping" />
         </div>
         <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.28em] text-cyan-300/80">
@@ -392,7 +438,7 @@ export const EntranceExperience: FC<EntranceExperienceProps> = ({
       <div
         ref={cardAnchorRef}
         style={{ willChange: 'transform' }}
-        className="absolute inset-0 z-30 flex flex-col items-center justify-center px-4"
+        className="pointer-events-auto absolute inset-0 z-30 flex flex-col items-center justify-center px-4"
       >
         {/* SVG Pendulum String */}
         <svg
@@ -438,7 +484,7 @@ export const EntranceExperience: FC<EntranceExperienceProps> = ({
           }}
           whileHover={{ scale: 1.03 }}
           whileTap={{ scale: 0.97 }}
-          className="entrance-card group relative w-full max-w-[360px] cursor-pointer rounded-[28px] border border-cyan-400/35 bg-[#090D1A]/95 p-7 text-center shadow-[0_0_50px_rgba(34,211,238,0.18),0_28px_70px_rgba(0,0,0,0.75)] transition-shadow duration-300 hover:border-cyan-300/70 hover:shadow-[0_0_72px_rgba(34,211,238,0.42),0_28px_70px_rgba(0,0,0,0.85)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-400"
+          className="entrance-card pointer-events-auto touch-manipulation group relative w-full max-w-[360px] cursor-pointer rounded-[28px] border border-cyan-400/35 bg-[#090D1A]/95 p-7 text-center shadow-[0_0_50px_rgba(34,211,238,0.18),0_28px_70px_rgba(0,0,0,0.75)] transition-shadow duration-300 hover:border-cyan-300/70 hover:shadow-[0_0_72px_rgba(34,211,238,0.42),0_28px_70px_rgba(0,0,0,0.85)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-400"
         >
           {/* Pulsing cyan energy ring on hover */}
           <span
@@ -447,7 +493,11 @@ export const EntranceExperience: FC<EntranceExperienceProps> = ({
           />
 
           <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-cyan-400/30 bg-gradient-to-br from-cyan-400/20 via-[#668BFF]/15 to-[#8975FF]/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]">
-            <span className="text-xl font-bold tracking-wider text-white">FC</span>
+            <img
+              src="/assets/brand/fillscode-symbol-white.svg"
+              alt="Fills Code"
+              className="h-9 w-9 object-contain"
+            />
           </div>
 
           <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-cyan-300/90">
@@ -558,27 +608,12 @@ export const EntranceExperience: FC<EntranceExperienceProps> = ({
             <rect x="124" y="68" width="12" height="26" rx="6" fill="#1E293B" stroke="#22D3EE" strokeWidth="2" />
           </svg>
 
-          {/* Robot Companion SVG (Cloud White body, dark visor, cyan eyes) */}
-          <svg
-            viewBox="0 0 120 140"
-            className="h-24 w-24 sm:h-28 sm:w-28 drop-shadow-[0_14px_30px_rgba(34,211,238,0.28)]"
-            aria-label="Fills Code Robot Companion"
-          >
-            {/* Antenna */}
-            <line x1="60" y1="14" x2="60" y2="28" stroke="#94A3B8" strokeWidth="3" />
-            <circle cx="60" cy="12" r="5" fill="#22D3EE" />
-            {/* Head */}
-            <rect x="24" y="28" width="72" height="48" rx="18" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="2" />
-            {/* Dark Visor */}
-            <rect x="33" y="38" width="54" height="28" rx="10" fill="#0F172A" />
-            {/* Cyan Glowing Eyes */}
-            <circle cx="48" cy="52" r="4.5" fill="#22D3EE" />
-            <circle cx="72" cy="52" r="4.5" fill="#22D3EE" />
-            <path d="M55 58 Q60 62 65 58" stroke="#22D3EE" strokeWidth="2" strokeLinecap="round" fill="none" />
-            {/* Body */}
-            <rect x="34" y="82" width="52" height="40" rx="14" fill="#F1F5F9" stroke="#CBD5E1" strokeWidth="2" />
-            <circle cx="60" cy="102" r="7" fill="#0F172A" stroke="#22D3EE" strokeWidth="2" />
-          </svg>
+          {/* Robot Companion (Filo) */}
+          <img
+            src="/assets/brand/fillscode-robot-launch.svg"
+            alt="Filo"
+            className="h-24 w-24 sm:h-28 sm:w-28 object-contain drop-shadow-[0_14px_30px_rgba(34,211,238,0.28)]"
+          />
         </div>
 
         {/* WELCOME SplitText Heading */}
@@ -599,7 +634,7 @@ export const EntranceExperience: FC<EntranceExperienceProps> = ({
           <button
             type="button"
             onClick={finishEntrance}
-            className="inline-flex items-center gap-2 rounded-full bg-[#F4F5FA] px-6 py-3 text-sm font-semibold text-[#08090D] shadow-[0_0_32px_rgba(34,211,238,0.35)] transition-transform hover:scale-105 cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-full bg-[#F4F5FA] px-6 py-3 text-sm font-semibold text-[#08090D] shadow-[0_0_32px_rgba(34,211,238,0.35)] transition-all duration-200 hover:scale-105 hover:shadow-[0_0_24px_rgba(137,117,255,0.28)] active:scale-95 touch-manipulation cursor-pointer"
           >
             <span>{locale === 'id' ? 'Jelajahi Portofolio' : 'Explore Portfolio'}</span>
             <ArrowRight className="h-4 w-4" />

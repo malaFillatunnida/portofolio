@@ -39,7 +39,7 @@ DuitAI merancang ulang pengelolaan keuangan pribadi dengan mengubah pesan chat a
       cover: '/assets/porto/Thumbnail_03_DuitAI.jpg',
       gallery: ['/assets/porto/Thumbnail_03_DuitAI.jpg'],
       tags: ['React', 'TypeScript', 'Tailwind CSS', 'AI Integration', 'UI/UX'],
-      href: 'https://fillscode.dev/projects/duitai',
+      href: 'https://fillscode.tech/projects/duitai',
       status: 'published',
       featured: true,
       order: 1,
@@ -438,9 +438,9 @@ Di DuitAI, prioritas kami adalah meringkas pencatatan menjadi satu kalimat singk
       },
       portrait: '/assets/image/fills.webp',
       socials: [
-        { label: 'GitHub', href: 'https://github.com/fillscode' },
-        { label: 'LinkedIn', href: 'https://linkedin.com/company/fillscode' },
-        { label: 'Instagram', href: 'https://instagram.com/fillscode' },
+        { label: 'GitHub', href: 'https://github.com/malaFillatunnida' },
+        { label: 'Instagram', href: 'https://instagram.com/fills_code' },
+        { label: 'Facebook', href: 'https://facebook.com/fillscode' },
       ],
       specialties: ['UI/UX Design', 'Design Systems', 'Editorial Craft', 'Prototyping'],
     },
@@ -457,9 +457,9 @@ Di DuitAI, prioritas kami adalah meringkas pencatatan menjadi satu kalimat singk
       },
       portrait: '/assets/image/saxs.webp',
       socials: [
-        { label: 'GitHub', href: 'https://github.com/fillscode' },
-        { label: 'LinkedIn', href: 'https://linkedin.com/company/fillscode' },
-        { label: 'X', href: 'https://x.com/fillscode' },
+        { label: 'GitHub', href: 'https://github.com/malaFillatunnida' },
+        { label: 'Instagram', href: 'https://instagram.com/fills_code' },
+        { label: 'Facebook', href: 'https://facebook.com/fillscode' },
       ],
       specialties: ['React & TypeScript', 'GSAP & Motion', 'System Architecture', 'Performance'],
     },
@@ -606,7 +606,7 @@ Di DuitAI, prioritas kami adalah meringkas pencatatan menjadi satu kalimat singk
       en: 'Fills Code is a two-person creative development studio based in Semarang. We partner with founders, institutions, and growing teams to design and engineer web products that feel unmistakable, fast, and human.',
       id: 'Fills Code adalah studio pengembangan kreatif beranggotakan dua orang yang berbasis di Semarang. Kami bermitra dengan founder, institusi, dan tim yang sedang berkembang untuk merancang produk web yang cepat, khas, dan ramah pengguna.',
     },
-    email: 'hello@fillscode.tech',
+    email: 'admin@fillscode.tech',
     phone: '',
     location: {
       en: 'Semarang, Indonesia',
@@ -622,9 +622,10 @@ Di DuitAI, prioritas kami adalah meringkas pencatatan menjadi satu kalimat singk
       id: 'Tersedia untuk proyek baru',
     },
     socials: [
-      { label: 'GitHub', href: 'https://github.com/fillscode' },
-      { label: 'LinkedIn', href: 'https://linkedin.com/company/fillscode' },
-      { label: 'Instagram', href: 'https://instagram.com/fillscode' },
+      { label: 'Instagram', href: 'https://instagram.com/fills_code' },
+      { label: 'Facebook', href: 'https://facebook.com/fillscode' },
+      { label: 'GitHub', href: 'https://github.com/malaFillatunnida' },
+      { label: 'Website', href: 'https://fillscode.tech' },
     ],
     stats: [
       {

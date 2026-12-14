@@ -185,9 +185,30 @@ export const ContactSection: React.FC = () => {
   };
 
   const resolvedEmail =
-    !settings.email || settings.email === 'hello@fillscode.dev'
-      ? 'hello@fillscode.tech'
+    !settings.email ||
+    settings.email === 'hello@fillscode.dev' ||
+    settings.email === 'hello@fillscode.tech'
+      ? 'admin@fillscode.tech'
       : settings.email;
+
+  const officialSocials = (() => {
+    const fallback = [
+      { label: 'Instagram @fills_code', href: 'https://instagram.com/fills_code' },
+      { label: 'Facebook fillscode', href: 'https://facebook.com/fillscode' },
+      { label: 'fillscode.tech', href: 'https://fillscode.tech' },
+      { label: 'GitHub', href: 'https://github.com/malaFillatunnida' },
+    ];
+    const filtered = (settings.socials ?? []).filter((s) => {
+      const href = (s.href || '').toLowerCase();
+      return (
+        Boolean(href) &&
+        !href.startsWith('tel:') &&
+        !href.includes('wa.me') &&
+        !href.includes('whatsapp')
+      );
+    });
+    return filtered.length > 0 ? filtered : fallback;
+  })();
 
   const contactCards = [
     resolvedEmail
@@ -275,7 +296,7 @@ export const ContactSection: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {contactCards.map((card) => {
                   const content = (
-                    <div className="h-full rounded-[20px] glass-panel glass-panel-hover p-5 transition-all duration-300">
+                    <div className="h-full rounded-[20px] glass-panel glass-panel-hover p-5 transition-all duration-200 hover:-translate-y-1 hover:border-[#8975FF]/40 active:scale-[0.98] touch-manipulation">
                       <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/[0.05] border border-white/10 mb-3.5">
                         {card.icon}
                       </div>
@@ -310,13 +331,21 @@ export const ContactSection: React.FC = () => {
                   {copy.followMe}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  {(settings.socials ?? []).map((soc) => (
+                  <a
+                    href={`mailto:${resolvedEmail}`}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-[#A1A8B8] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#8975FF]/50 hover:text-[#F4F5FA] hover:shadow-[0_0_24px_rgba(137,117,255,0.28)] active:scale-95 touch-manipulation"
+                  >
+                    <Mail className="h-3.5 w-3.5 text-[#A99BFF]" />
+                    <span>Gmail ({resolvedEmail})</span>
+                    <ArrowUpRight className="h-3 w-3 opacity-60" />
+                  </a>
+                  {officialSocials.map((soc) => (
                     <a
                       key={soc.label}
                       href={soc.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-[#A1A8B8] transition-all hover:border-[#8975FF]/50 hover:text-[#F4F5FA]"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-[#A1A8B8] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#8975FF]/50 hover:text-[#F4F5FA] hover:shadow-[0_0_24px_rgba(137,117,255,0.28)] active:scale-95 touch-manipulation"
                     >
                       <Globe className="h-3.5 w-3.5 text-[#8975FF]" />
                       <span>{soc.label}</span>
@@ -538,7 +567,7 @@ export const ContactSection: React.FC = () => {
                     <button
                       type="submit"
                       disabled={status === 'submitting'}
-                      className="group relative inline-flex w-full sm:w-auto items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-[#8A75FF] via-[#668BFF] to-[#8ACBFF] px-8 py-3.5 text-sm font-semibold text-[#08090D] shadow-[0_8px_32px_rgba(137,117,255,0.28)] transition-all hover:-translate-y-0.5 hover:shadow-[0_12px_40px_rgba(137,117,255,0.4)] active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+                      className="group relative inline-flex w-full sm:w-auto items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-[#8A75FF] via-[#668BFF] to-[#8ACBFF] px-8 py-3.5 text-sm font-semibold text-[#08090D] shadow-[0_8px_32px_rgba(137,117,255,0.28)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_0_24px_rgba(137,117,255,0.28)] active:scale-95 touch-manipulation disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
                     >
                       {status === 'submitting' ? (
                         <>

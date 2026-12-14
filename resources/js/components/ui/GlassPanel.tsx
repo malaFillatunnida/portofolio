@@ -31,9 +31,9 @@ export const GlassPanel = ({
 }: GlassPanelProps) => {
   return (
     <Component
-      className={`relative overflow-hidden rounded-[22px] border shadow-[0_20px_70px_rgba(0,0,0,0.38),inset_0_1px_0_rgba(255,255,255,0.07)] transition-all duration-300 ${variantClasses[variant]} ${
+      className={`relative overflow-hidden rounded-[22px] border shadow-[0_20px_70px_rgba(0,0,0,0.38),inset_0_1px_0_rgba(255,255,255,0.07)] transition-all duration-200 ${variantClasses[variant]} ${
         hoverable
-          ? 'hover:border-[rgba(137,117,255,0.38)] hover:shadow-[0_20px_70px_rgba(0,0,0,0.45),0_0_36px_rgba(126,111,255,0.16),inset_0_1px_0_rgba(255,255,255,0.12)]'
+          ? 'hover:-translate-y-1 hover:border-[#8975FF]/40 hover:shadow-[0_20px_70px_rgba(0,0,0,0.45),0_0_36px_rgba(126,111,255,0.16),inset_0_1px_0_rgba(255,255,255,0.12)] active:scale-[0.98] touch-manipulation'
           : ''
       } ${className}`}
       {...rest}

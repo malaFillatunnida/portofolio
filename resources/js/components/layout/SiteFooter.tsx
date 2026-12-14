@@ -21,8 +21,20 @@ export const SiteFooter: FC = () => {
   }, [data?.articles]);
 
   const activeSocials = useMemo(() => {
-    const list = data?.settings?.socials ?? [];
-    return list.filter((s) => Boolean(s.href));
+    const fallback = [
+      { label: 'Gmail', href: 'mailto:admin@fillscode.tech' },
+      { label: 'Instagram', href: 'https://instagram.com/fills_code' },
+      { label: 'Facebook', href: 'https://facebook.com/fillscode' },
+      { label: 'Website', href: 'https://fillscode.tech' },
+      { label: 'GitHub', href: 'https://github.com/malaFillatunnida' },
+    ];
+    const list = (data?.settings?.socials ?? []).filter((s) => {
+      const href = (s.href || '').toLowerCase();
+      return Boolean(href) && !href.startsWith('tel:') && !href.includes('wa.me') && !href.includes('whatsapp');
+    });
+    if (list.length === 0) return fallback;
+    const hasEmail = list.some((s) => (s.href || '').startsWith('mailto:'));
+    return hasEmail ? list : [{ label: 'Gmail', href: 'mailto:admin@fillscode.tech' }, ...list];
   }, [data?.settings?.socials]);
 
   const navLinks = useMemo(() => {
@@ -126,8 +138,12 @@ export const SiteFooter: FC = () => {
           {/* Brand block */}
           <div className="md:col-span-5">
             <div className="flex items-center gap-2.5 mb-4">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[rgba(235,239,255,0.2)] bg-gradient-to-br from-[#8975FF]/30 via-[#668BFF]/20 to-transparent text-xs font-bold tracking-wider text-[#F4F5FA]">
-                FC
+              <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[rgba(235,239,255,0.2)] bg-gradient-to-br from-[#8975FF]/30 via-[#668BFF]/20 to-transparent">
+                <img
+                  src="/assets/brand/fillscode-symbol-white.svg"
+                  alt="Fills Code"
+                  className="h-6 w-6 object-contain"
+                />
               </span>
               <span className="text-lg font-semibold tracking-tight text-[#F4F5FA]">
                 fills code

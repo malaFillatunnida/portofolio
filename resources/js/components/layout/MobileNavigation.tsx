@@ -73,8 +73,12 @@ export const MobileNavigation: FC<MobileNavigationProps> = ({
           {/* Top bar */}
           <div className="flex items-center justify-between px-5 pt-6 pb-4 border-b border-[rgba(235,239,255,0.10)]">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[rgba(235,239,255,0.2)] bg-[rgba(137,117,255,0.16)] text-xs font-bold tracking-wider text-[#F4F5FA]">
-                FC
+              <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[rgba(235,239,255,0.2)] bg-[rgba(137,117,255,0.16)]">
+                <img
+                  src="/assets/brand/fillscode-symbol-white.svg"
+                  alt="Fills Code"
+                  className="h-6 w-6 object-contain"
+                />
               </span>
               <span className="text-base font-semibold tracking-tight text-[#F4F5FA]">
                 fills code
@@ -85,7 +89,7 @@ export const MobileNavigation: FC<MobileNavigationProps> = ({
               type="button"
               onClick={onClose}
               aria-label={locale === 'id' ? 'Tutup menu' : 'Close menu'}
-              className="flex h-11 w-11 items-center justify-center rounded-full border border-[rgba(235,239,255,0.16)] bg-[rgba(20,22,31,0.72)] text-[#F4F5FA] transition-colors hover:border-[rgba(137,117,255,0.5)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8975FF]"
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-[rgba(235,239,255,0.16)] bg-[rgba(20,22,31,0.72)] text-[#F4F5FA] transition-all duration-200 hover:border-[rgba(137,117,255,0.5)] active:scale-95 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8975FF]"
             >
               <X className="h-5 w-5" />
             </button>

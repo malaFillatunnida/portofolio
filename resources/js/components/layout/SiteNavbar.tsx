@@ -245,6 +245,7 @@ export const SiteNavbar: FC = () => {
                 currentLocale === 'id' ? 'Buka menu navigasi' : 'Open navigation menu'
               }
               aria-expanded={mobileOpen}
+              aria-controls="mobile-navigation-drawer"
               className="flex lg:hidden h-10 w-10 items-center justify-center rounded-full border border-[rgba(235,239,255,0.16)] bg-[rgba(20,22,31,0.7)] text-[#F4F5FA] transition-all duration-200 hover:border-[rgba(137,117,255,0.45)] hover:shadow-[0_0_24px_rgba(137,117,255,0.28)] active:scale-95 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8975FF]"
             >
               <Menu className="h-4.5 w-4.5" />

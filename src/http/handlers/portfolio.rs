@@ -272,6 +272,29 @@ fn hmac_sha1(key: &[u8], message: &[u8]) -> [u8; 20] {
     sha1_digest(&outer)
 }
 
+fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+    let max_len = a.len().max(b.len());
+    let mut diff = a.len() ^ b.len();
+    for i in 0..max_len {
+        let x = a.get(i).copied().unwrap_or(0);
+        let y = b.get(i).copied().unwrap_or(0);
+        diff |= usize::from(x ^ y);
+    }
+    diff == 0
+}
+
+fn generate_session_token(prefix: &str) -> String {
+    use std::io::Read;
+    let mut buf = [0u8; 24];
+    if let Ok(mut f) = std::fs::File::open("/dev/urandom") {
+        if f.read_exact(&mut buf).is_ok() {
+            let hex: String = buf.iter().map(|b| format!("{b:02x}")).collect();
+            return format!("{prefix}_{hex}");
+        }
+    }
+    format!("{prefix}_{}_{}", uuid_short(), uuid_short())
+}
+
 pub fn verify_totp_code(secret_b32: &str, code: &str, unix_secs: u64) -> bool {
     let trimmed = code.trim();
     if trimmed.len() != 6 || !trimmed.bytes().all(|b| b.is_ascii_digit()) {
@@ -293,7 +316,7 @@ pub fn verify_totp_code(secret_b32: &str, code: &str, unix_secs: u64) -> bool {
             | (u32::from(hash[off + 2]) << 8)
             | u32::from(hash[off + 3]);
         let otp = format!("{:06}", binary % 1_000_000);
-        if otp == trimmed {
+        if constant_time_eq(otp.as_bytes(), trimmed.as_bytes()) {
             return true;
         }
     }
@@ -332,7 +355,7 @@ fn authorize_admin(headers: &HeaderMap) -> Result<AdminUser, Response> {
     };
 
     if let Some(expected_token) = admin_token() {
-        if provided == expected_token {
+        if constant_time_eq(provided.as_bytes(), expected_token.as_bytes()) {
             return Ok(AdminUser {
                 email: admin_email().unwrap_or_else(|| "admin@fillscode.tech".to_string()),
                 name: "Fills Code Admin".to_string(),
@@ -840,7 +863,9 @@ pub async fn admin_login(headers: HeaderMap, Json(body): Json<AdminLoginRequest>
             .into_response();
     };
 
-    if !email.eq_ignore_ascii_case(&expected_email) || body.password != expected_password {
+    if !email.eq_ignore_ascii_case(&expected_email)
+        || !constant_time_eq(body.password.as_bytes(), expected_password.as_bytes())
+    {
         return (
             StatusCode::UNAUTHORIZED,
             Json(json!({
@@ -858,7 +883,7 @@ pub async fn admin_login(headers: HeaderMap, Json(body): Json<AdminLoginRequest>
     };
 
     if admin_totp_secret().is_some() {
-        let pending_token = format!("fsc_totp_{}_{}", uuid_short(), uuid_short());
+        let pending_token = generate_session_token("fsc_totp");
         if let Ok(mut pending) = pending_totp_sessions().lock() {
             let now = Instant::now();
             pending.retain(|_, (_, created)| now.duration_since(*created) < PENDING_TOTP_TTL);
@@ -877,7 +902,7 @@ pub async fn admin_login(headers: HeaderMap, Json(body): Json<AdminLoginRequest>
             .into_response();
     }
 
-    let token = format!("fsc_admin_{}_{}", uuid_short(), uuid_short());
+    let token = generate_session_token("fsc_admin");
     if let Ok(mut sessions) = admin_sessions().lock() {
         sessions.insert(token.clone(), user.clone());
     }
@@ -959,7 +984,7 @@ pub async fn admin_verify_totp(headers: HeaderMap, Json(body): Json<AdminTotpReq
         pending.remove(pending_token);
     }
 
-    let token = format!("fsc_admin_{}_{}", uuid_short(), uuid_short());
+    let token = generate_session_token("fsc_admin");
     if let Ok(mut sessions) = admin_sessions().lock() {
         sessions.insert(token.clone(), user.clone());
     }

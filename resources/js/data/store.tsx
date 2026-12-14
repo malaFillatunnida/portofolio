@@ -29,24 +29,16 @@ import type {
 
 const STORAGE_KEY = 'fillscode_portfolio_v1';
 const LOCALE_STORAGE_KEY = 'fillscode_locale';
-const ADMIN_AUTH_KEY = 'fc_admin_auth';
 const ADMIN_TOKEN_KEY = 'fc_admin_token';
-export const DEFAULT_DEV_ADMIN_TOKEN = 'fillscode-dev-admin-token';
 
-export function getAdminToken(): string | null {
-  if (typeof window === 'undefined') return null;
+export function getAdminToken(): string {
+  if (typeof window === 'undefined') return '';
   try {
-    const token = window.sessionStorage.getItem(ADMIN_TOKEN_KEY);
-    if (token && token.trim().length > 0) {
-      return token.trim();
-    }
-    if (window.sessionStorage.getItem(ADMIN_AUTH_KEY) === '1') {
-      return DEFAULT_DEV_ADMIN_TOKEN;
-    }
+    return (window.sessionStorage.getItem(ADMIN_TOKEN_KEY) || '').trim();
   } catch {
     // Ignore storage read errors
   }
-  return null;
+  return '';
 }
 
 function readStoredLocale(): Locale {

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FC } from 'react';
 import { Link } from 'react-router-dom';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   Activity,
   Award,
@@ -11,6 +12,7 @@ import {
   KeyRound,
   Layers,
   LogOut,
+  Menu,
   MessageSquareQuote,
   Plus,
   RotateCcw,
@@ -18,6 +20,7 @@ import {
   Shield,
   Trash2,
   Users,
+  X,
 } from 'lucide-react';
 import { usePortfolioStore } from '../data/store';
 import type {
@@ -99,6 +102,21 @@ export const AdminPage: FC = () => {
   const [activeAdmin, setActiveAdmin] = useState('Admin');
 
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileSidebarOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileSidebarOpen(false);
+    };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileSidebarOpen]);
 
   // Projects state
   const [projTitleEn, setProjTitleEn] = useState('');
@@ -297,8 +315,8 @@ export const AdminPage: FC = () => {
 
   if (authStep !== 'authenticated') {
     return (
-      <div className="min-h-screen bg-[#08090D] text-[#F4F5FA] flex items-center justify-center px-5 py-12">
-        <div className="w-full max-w-md rounded-[28px] glass-panel p-8 border border-white/15 shadow-2xl">
+      <div className="min-h-screen bg-[#08090D] text-[#F4F5FA] flex items-center justify-center px-4 py-8 sm:px-5 sm:py-12">
+        <div className="w-full max-w-md rounded-[24px] sm:rounded-[28px] glass-panel p-6 sm:p-8 border border-white/15 shadow-2xl">
           <div className="flex items-center gap-3 mb-6">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#8975FF]/15 border border-[#8975FF]/30 text-[#A99BFF]">
               <Shield className="h-5 w-5" />
@@ -347,7 +365,7 @@ export const AdminPage: FC = () => {
               <button
                 type="submit"
                 disabled={isLoggingIn}
-                className="w-full rounded-full bg-white py-3 text-sm font-semibold text-[#08090D] hover:bg-white/90 disabled:opacity-60 cursor-pointer"
+                className="w-full rounded-full bg-white py-3 text-sm font-semibold text-[#08090D] hover:bg-white/90 disabled:opacity-60 cursor-pointer touch-manipulation"
               >
                 {isLoggingIn ? 'Signing in...' : 'Sign In'}
               </button>
@@ -390,14 +408,14 @@ export const AdminPage: FC = () => {
                     setAuthError('');
                     setAuthStep('credentials');
                   }}
-                  className="flex-1 rounded-full border border-white/15 py-2.5 text-sm text-[#A5A9B7] hover:text-white cursor-pointer"
+                  className="flex-1 rounded-full border border-white/15 py-2.5 text-sm text-[#A5A9B7] hover:text-white cursor-pointer touch-manipulation"
                 >
                   Back
                 </button>
                 <button
                   type="submit"
                   disabled={isLoggingIn}
-                  className="flex-1 rounded-full bg-gradient-to-r from-[#8975FF] to-[#668BFF] py-2.5 text-sm font-semibold text-[#08090D] disabled:opacity-60 cursor-pointer"
+                  className="flex-1 rounded-full bg-gradient-to-r from-[#8975FF] to-[#668BFF] py-2.5 text-sm font-semibold text-[#08090D] disabled:opacity-60 cursor-pointer touch-manipulation"
                 >
                   {isLoggingIn ? 'Verifying...' : 'Verify & Enter'}
                 </button>
@@ -427,27 +445,60 @@ export const AdminPage: FC = () => {
     { id: 'settings', label: 'Site Settings', icon: <Settings className="h-4 w-4" /> },
   ];
 
+  const activeTabMeta = tabs.find((t) => t.id === activeTab) ?? tabs[0];
+
+  const renderTabButtons = (onSelect?: () => void) =>
+    tabs.map((tab) => (
+      <button
+        key={tab.id}
+        type="button"
+        onClick={() => {
+          setActiveTab(tab.id);
+          onSelect?.();
+        }}
+        className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-colors cursor-pointer touch-manipulation ${
+          activeTab === tab.id
+            ? 'bg-[#8975FF]/20 text-[#F4F5FA] border border-[#8975FF]/40'
+            : 'border border-transparent text-[#A5A9B7] hover:bg-white/[0.04] hover:text-[#F4F5FA]'
+        }`}
+      >
+        {tab.icon}
+        <span className="truncate">{tab.label}</span>
+      </button>
+    ));
+
   return (
     <div className="min-h-screen bg-[#08090D] text-[#F4F5FA]">
       {/* Top Bar */}
       <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0D0F16]/90 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-[1400px] items-center justify-between px-5 py-3.5">
-          <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#8975FF]/20 font-bold text-[#A99BFF]">
+        <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-2 px-4 sm:px-5 py-3">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <button
+              type="button"
+              onClick={() => setMobileSidebarOpen(true)}
+              aria-label="Open admin navigation"
+              aria-expanded={mobileSidebarOpen}
+              aria-controls="admin-mobile-drawer"
+              className="flex lg:hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-[#14161F] text-[#F4F5FA] hover:border-[#8975FF]/50 active:scale-95 transition-all cursor-pointer touch-manipulation"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#8975FF]/20 font-bold text-[#A99BFF]">
               FW
             </span>
-            <div>
-              <div className="text-sm font-bold">Fills Code Admin</div>
-              <div className="text-[11px] text-[#737989]">Signed in as {activeAdmin}</div>
+            <div className="min-w-0">
+              <div className="truncate text-sm font-bold">Fills Code Admin</div>
+              <div className="truncate text-[11px] text-[#737989]">Signed in as {activeAdmin}</div>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <Link
               to="/"
-              className="rounded-full border border-white/15 px-3.5 py-1.5 text-xs text-[#A5A9B7] hover:text-white"
+              className="rounded-full border border-white/15 px-3 py-1.5 text-xs text-[#A5A9B7] hover:text-white touch-manipulation"
             >
-              View Site
+              <span className="sm:hidden">Site</span>
+              <span className="hidden sm:inline">View Site</span>
             </Link>
             <button
               type="button"
@@ -456,79 +507,133 @@ export const AdminPage: FC = () => {
                   resetToSeed();
                 }
               }}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3.5 py-1.5 text-xs text-[#A5A9B7] hover:text-white cursor-pointer"
+              aria-label="Reset Seed"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-2.5 sm:px-3.5 py-1.5 text-xs text-[#A5A9B7] hover:text-white cursor-pointer touch-manipulation"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              <span>Reset Seed</span>
+              <span className="hidden sm:inline">Reset Seed</span>
             </button>
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/30 bg-rose-500/10 px-3.5 py-1.5 text-xs text-rose-200 hover:bg-rose-500/20 cursor-pointer"
+              aria-label="Logout"
+              className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/30 bg-rose-500/10 px-2.5 sm:px-3.5 py-1.5 text-xs text-rose-200 hover:bg-rose-500/20 cursor-pointer touch-manipulation"
             >
               <LogOut className="h-3.5 w-3.5" />
-              <span>Logout</span>
+              <span className="hidden sm:inline">Logout</span>
             </button>
           </div>
         </div>
       </header>
 
-      <div className="mx-auto max-w-[1400px] px-5 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Sidebar Tabs */}
-        <aside className="lg:col-span-3 space-y-1.5">
-          {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex w-full items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium transition-colors cursor-pointer ${
-                activeTab === tab.id
-                  ? 'bg-[#8975FF]/20 text-[#F4F5FA] border border-[#8975FF]/40'
-                  : 'text-[#A5A9B7] hover:bg-white/[0.04] hover:text-[#F4F5FA]'
-              }`}
+      {/* Mobile Slide-Out Sidebar Drawer (< lg) */}
+      <AnimatePresence>
+        {mobileSidebarOpen && (
+          <div
+            id="admin-mobile-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Admin navigation"
+            className="fixed inset-0 z-50 lg:hidden"
+          >
+            <motion.div
+              aria-hidden="true"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              onClick={() => setMobileSidebarOpen(false)}
+              className="fixed inset-0 bg-black/65 backdrop-blur-sm"
+            />
+            <motion.aside
+              initial={{ x: '-100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '-100%' }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              className="fixed inset-y-0 left-0 z-10 flex w-[82%] max-w-[300px] flex-col border-r border-white/12 bg-[#0D101A]/95 backdrop-blur-2xl shadow-2xl"
             >
-              {tab.icon}
-              <span>{tab.label}</span>
-            </button>
-          ))}
+              <div className="flex items-center justify-between border-b border-white/10 px-4 py-4">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#8975FF]/20 text-xs font-bold text-[#A99BFF]">
+                    FW
+                  </span>
+                  <span className="text-sm font-bold text-[#F4F5FA]">Admin Menu</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileSidebarOpen(false)}
+                  aria-label="Close admin navigation"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-[#14161F] text-[#F4F5FA] hover:border-[#8975FF]/50 cursor-pointer touch-manipulation"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1.5">
+                {renderTabButtons(() => setMobileSidebarOpen(false))}
+              </nav>
+            </motion.aside>
+          </div>
+        )}
+      </AnimatePresence>
+
+      <div className="mx-auto max-w-[1400px] px-4 sm:px-5 py-6 sm:py-8 flex flex-col lg:flex-row gap-6 lg:gap-8">
+        {/* Desktop Sticky Sidebar */}
+        <aside className="hidden lg:block lg:w-64 lg:shrink-0 lg:sticky lg:top-24 lg:self-start space-y-1.5">
+          {renderTabButtons()}
         </aside>
 
         {/* Main Content */}
-        <main className="lg:col-span-9 space-y-6">
+        <main className="min-w-0 flex-1 space-y-6">
+          {/* Mobile Active Tab Indicator */}
+          <div className="flex lg:hidden items-center justify-between rounded-xl border border-white/10 bg-[#0D0F16]/80 px-3.5 py-2.5">
+            <div className="flex items-center gap-2.5 text-sm font-semibold text-[#F4F5FA]">
+              <span className="text-[#A99BFF]">{activeTabMeta.icon}</span>
+              <span>{activeTabMeta.label}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setMobileSidebarOpen(true)}
+              className="text-xs font-medium text-[#A99BFF] hover:text-white cursor-pointer touch-manipulation"
+            >
+              Switch
+            </button>
+          </div>
           {/* OVERVIEW & ACTIVITY LOG */}
           {activeTab === 'overview' && (
             <div className="space-y-6">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
                 {[
                   { label: 'Projects', val: data.projects.length },
                   { label: 'Articles', val: data.articles.length },
                   { label: 'Certificates', val: data.certificates.length },
                   { label: 'Inbox Messages', val: data.messages.length },
                 ].map((stat) => (
-                  <div key={stat.label} className="rounded-2xl glass-panel p-5">
-                    <div className="text-2xl font-bold text-[#F4F5FA]">{stat.val}</div>
+                  <div key={stat.label} className="rounded-2xl glass-panel p-4 sm:p-5">
+                    <div className="text-xl sm:text-2xl font-bold text-[#F4F5FA]">{stat.val}</div>
                     <div className="text-xs text-[#737989] mt-1">{stat.label}</div>
                   </div>
                 ))}
               </div>
 
-              <div className="rounded-2xl glass-panel p-6">
+              <div className="rounded-2xl glass-panel p-4 sm:p-6">
                 <h2 className="text-lg font-bold mb-4">Activity Log</h2>
-                <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
-                  {data.activityLogs.map((log) => (
-                    <div
-                      key={log.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#0D0F16]/70 px-4 py-3 text-xs"
-                    >
-                      <div>
-                        <span className="font-semibold text-[#A99BFF]">{log.actor}</span>{' '}
-                        <span className="text-[#A5A9B7]">{log.summary}</span>
+                <div className="overflow-x-auto">
+                  <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1 min-w-[280px]">
+                    {data.activityLogs.map((log) => (
+                      <div
+                        key={log.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#0D0F16]/70 px-3.5 sm:px-4 py-3 text-xs"
+                      >
+                        <div className="min-w-0 break-words">
+                          <span className="font-semibold text-[#A99BFF]">{log.actor}</span>{' '}
+                          <span className="text-[#A5A9B7]">{log.summary}</span>
+                        </div>
+                        <span className="font-mono text-[#737989] shrink-0">
+                          {new Date(log.timestamp).toLocaleString()}
+                        </span>
                       </div>
-                      <span className="font-mono text-[#737989]">
-                        {new Date(log.timestamp).toLocaleString()}
-                      </span>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>
@@ -561,7 +666,7 @@ export const AdminPage: FC = () => {
                   setProjSummary('');
                   setProjDesc('');
                 }}
-                className="rounded-2xl glass-panel p-6 space-y-4"
+                className="rounded-2xl glass-panel p-4 sm:p-6 space-y-4"
               >
                 <h2 className="text-lg font-bold flex items-center gap-2">
                   <Plus className="h-4 w-4 text-[#8975FF]" /> Add Project
@@ -623,7 +728,7 @@ export const AdminPage: FC = () => {
                 />
                 <button
                   type="submit"
-                  className="rounded-full bg-white px-5 py-2 text-xs font-semibold text-[#08090D] cursor-pointer"
+                  className="rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#08090D] cursor-pointer touch-manipulation"
                 >
                   Save Project
                 </button>
@@ -633,15 +738,15 @@ export const AdminPage: FC = () => {
                 {data.projects.map((p) => (
                   <div
                     key={p.id}
-                    className="flex flex-wrap items-center justify-between gap-4 rounded-2xl glass-panel p-4"
+                    className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 rounded-2xl glass-panel p-4"
                   >
-                    <div>
-                      <div className="font-semibold">{p.title.en}</div>
-                      <div className="text-xs text-[#737989]">
+                    <div className="min-w-0 flex-1">
+                      <div className="font-semibold break-words">{p.title.en}</div>
+                      <div className="text-xs text-[#737989] break-words">
                         {p.category.en} · {p.status} · {p.tags.join(', ')}
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 shrink-0">
                       <button
                         type="button"
                         onClick={() =>
@@ -649,7 +754,7 @@ export const AdminPage: FC = () => {
                             status: p.status === 'published' ? 'concept' : 'published',
                           })
                         }
-                        className="rounded-lg border border-white/15 px-3 py-1.5 text-xs hover:border-[#8975FF] cursor-pointer"
+                        className="rounded-lg border border-white/15 px-3 py-1.5 text-xs hover:border-[#8975FF] cursor-pointer touch-manipulation"
                       >
                         Toggle Status
                       </button>
@@ -658,7 +763,7 @@ export const AdminPage: FC = () => {
                         onClick={() => {
                           if (window.confirm(`Delete project "${p.title.en}"?`)) deleteProject(p.id);
                         }}
-                        className="rounded-lg border border-rose-400/30 p-1.5 text-rose-300 hover:bg-rose-500/10 cursor-pointer"
+                        className="rounded-lg border border-rose-400/30 p-2 text-rose-300 hover:bg-rose-500/10 cursor-pointer touch-manipulation"
                         aria-label={`Delete ${p.title.en}`}
                       >
                         <Trash2 className="h-4 w-4" />
@@ -696,7 +801,7 @@ export const AdminPage: FC = () => {
                   setArtTitleId('');
                   setArtExcerpt('');
                 }}
-                className="rounded-2xl glass-panel p-6 space-y-4"
+                className="rounded-2xl glass-panel p-4 sm:p-6 space-y-4"
               >
                 <h2 className="text-lg font-bold">Write Article (Live Markdown Preview)</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -745,7 +850,7 @@ export const AdminPage: FC = () => {
                     onChange={(e) => setArtContent(e.target.value)}
                     className="w-full rounded-xl border border-white/15 bg-[#0D0F16] p-4 font-mono text-xs leading-relaxed"
                   />
-                  <div className="rounded-xl border border-white/10 bg-[#0D0F16]/60 p-4 max-h-[260px] overflow-y-auto">
+                  <div className="rounded-xl border border-white/10 bg-[#0D0F16]/60 p-4 max-h-[260px] overflow-y-auto overflow-x-auto">
                     <div className="text-[10px] uppercase tracking-widest text-[#737989] mb-2">
                       Live Preview
                     </div>
@@ -755,7 +860,7 @@ export const AdminPage: FC = () => {
 
                 <button
                   type="submit"
-                  className="rounded-full bg-white px-5 py-2 text-xs font-semibold text-[#08090D] cursor-pointer"
+                  className="rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#08090D] cursor-pointer touch-manipulation"
                 >
                   Save Article
                 </button>
@@ -765,15 +870,15 @@ export const AdminPage: FC = () => {
                 {data.articles.map((a) => (
                   <div
                     key={a.id}
-                    className="flex flex-wrap items-center justify-between gap-4 rounded-2xl glass-panel p-4"
+                    className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 rounded-2xl glass-panel p-4"
                   >
-                    <div>
-                      <div className="font-semibold">{a.title.en}</div>
+                    <div className="min-w-0 flex-1">
+                      <div className="font-semibold break-words">{a.title.en}</div>
                       <div className="text-xs text-[#737989]">
                         {a.status} · {a.publishedAt} · {a.readingTimeMinutes} min read
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 shrink-0">
                       <button
                         type="button"
                         onClick={() =>
@@ -781,7 +886,7 @@ export const AdminPage: FC = () => {
                             status: a.status === 'published' ? 'draft' : 'published',
                           })
                         }
-                        className="rounded-lg border border-white/15 px-3 py-1.5 text-xs cursor-pointer"
+                        className="rounded-lg border border-white/15 px-3 py-1.5 text-xs cursor-pointer touch-manipulation"
                       >
                         {a.status === 'published' ? 'Unpublish' : 'Publish'}
                       </button>
@@ -790,7 +895,7 @@ export const AdminPage: FC = () => {
                         onClick={() => {
                           if (window.confirm(`Delete article "${a.title.en}"?`)) deleteArticle(a.id);
                         }}
-                        className="rounded-lg border border-rose-400/30 p-1.5 text-rose-300 cursor-pointer"
+                        className="rounded-lg border border-rose-400/30 p-2 text-rose-300 cursor-pointer touch-manipulation"
                         aria-label={`Delete ${a.title.en}`}
                       >
                         <Trash2 className="h-4 w-4" />
@@ -824,7 +929,7 @@ export const AdminPage: FC = () => {
                   setCertCredId('');
                   setCertCredUrl('');
                 }}
-                className="rounded-2xl glass-panel p-6 space-y-4"
+                className="rounded-2xl glass-panel p-4 sm:p-6 space-y-4"
               >
                 <h2 className="text-lg font-bold">Add Certificate</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -863,7 +968,7 @@ export const AdminPage: FC = () => {
                 />
                 <button
                   type="submit"
-                  className="rounded-full bg-white px-5 py-2 text-xs font-semibold text-[#08090D] cursor-pointer"
+                  className="rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#08090D] cursor-pointer touch-manipulation"
                 >
                   Add Certificate
                 </button>
@@ -873,11 +978,11 @@ export const AdminPage: FC = () => {
                 {data.certificates.map((c) => (
                   <div
                     key={c.id}
-                    className="flex items-center justify-between gap-4 rounded-2xl glass-panel p-4"
+                    className="flex items-center justify-between gap-3 sm:gap-4 rounded-2xl glass-panel p-4"
                   >
-                    <div>
-                      <div className="font-semibold">{c.title.en}</div>
-                      <div className="text-xs text-[#737989]">
+                    <div className="min-w-0 flex-1">
+                      <div className="font-semibold break-words">{c.title.en}</div>
+                      <div className="text-xs text-[#737989] break-words">
                         {c.issuer} · {c.issuedAt}
                       </div>
                     </div>
@@ -886,7 +991,7 @@ export const AdminPage: FC = () => {
                       onClick={() => {
                         if (window.confirm(`Delete certificate "${c.title.en}"?`)) deleteCertificate(c.id);
                       }}
-                      className="rounded-lg border border-rose-400/30 p-1.5 text-rose-300 cursor-pointer"
+                      className="rounded-lg border border-rose-400/30 p-2 text-rose-300 cursor-pointer touch-manipulation shrink-0"
                       aria-label={`Delete ${c.title.en}`}
                     >
                       <Trash2 className="h-4 w-4" />
@@ -906,7 +1011,7 @@ export const AdminPage: FC = () => {
                     key={st}
                     type="button"
                     onClick={() => setMsgFilter(st)}
-                    className={`rounded-full px-3.5 py-1.5 text-xs uppercase tracking-wider cursor-pointer ${
+                    className={`rounded-full px-3.5 py-1.5 text-xs uppercase tracking-wider cursor-pointer touch-manipulation ${
                       msgFilter === st
                         ? 'bg-white text-[#08090D] font-semibold'
                         : 'border border-white/15 text-[#A5A9B7]'
@@ -918,29 +1023,29 @@ export const AdminPage: FC = () => {
               </div>
 
               {filteredMessages.length === 0 ? (
-                <div className="rounded-2xl glass-panel p-8 text-center text-sm text-[#737989]">
+                <div className="rounded-2xl glass-panel p-6 sm:p-8 text-center text-sm text-[#737989]">
                   No messages in this filter.
                 </div>
               ) : (
                 filteredMessages.map((msg) => (
-                  <div key={msg.id} className="rounded-2xl glass-panel p-5 space-y-3">
+                  <div key={msg.id} className="rounded-2xl glass-panel p-4 sm:p-5 space-y-3">
                     <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div>
-                        <div className="font-semibold">
+                      <div className="min-w-0 flex-1">
+                        <div className="font-semibold break-words">
                           {msg.name}{' '}
-                          <span className="text-xs font-normal text-[#A99BFF]">({msg.email})</span>
+                          <span className="text-xs font-normal text-[#A99BFF] break-all">({msg.email})</span>
                         </div>
-                        <div className="text-xs text-[#737989]">
+                        <div className="text-xs text-[#737989] break-words">
                           {msg.subject || 'No subject'} · {new Date(msg.createdAt).toLocaleString()}
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 shrink-0">
                         <select
                           value={msg.status}
                           onChange={(e) =>
                             updateMessageStatus(msg.id, e.target.value as ContactMessageStatus)
                           }
-                          className="rounded-lg border border-white/15 bg-[#0D0F16] px-2.5 py-1 text-xs"
+                          className="rounded-lg border border-white/15 bg-[#0D0F16] px-2.5 py-1.5 text-xs"
                         >
                           <option value="new">New</option>
                           <option value="read">Read</option>
@@ -953,7 +1058,7 @@ export const AdminPage: FC = () => {
                           onClick={() => {
                             if (window.confirm('Delete this message?')) deleteMessage(msg.id);
                           }}
-                          className="rounded-lg border border-rose-400/30 p-1.5 text-rose-300 cursor-pointer"
+                          className="rounded-lg border border-rose-400/30 p-2 text-rose-300 cursor-pointer touch-manipulation"
                           aria-label="Delete message"
                         >
                           <Trash2 className="h-4 w-4" />
@@ -961,25 +1066,25 @@ export const AdminPage: FC = () => {
                       </div>
                     </div>
 
-                    <p className="text-sm text-[#D2D6E4] bg-[#0D0F16]/60 rounded-xl p-3.5">
+                    <p className="text-sm text-[#D2D6E4] bg-[#0D0F16]/60 rounded-xl p-3.5 break-words">
                       {msg.message}
                     </p>
 
-                    <div className="flex gap-2">
+                    <div className="flex flex-col sm:flex-row gap-2">
                       <input
                         placeholder="Internal reply note..."
                         value={noteDrafts[msg.id] ?? msg.internalNote ?? ''}
                         onChange={(e) =>
                           setNoteDrafts((prev) => ({ ...prev, [msg.id]: e.target.value }))
                         }
-                        className="flex-1 rounded-xl border border-white/15 bg-[#0D0F16] px-3 py-1.5 text-xs"
+                        className="flex-1 min-w-0 rounded-xl border border-white/15 bg-[#0D0F16] px-3 py-2 text-xs"
                       />
                       <button
                         type="button"
                         onClick={() =>
                           updateMessageNote(msg.id, noteDrafts[msg.id] ?? msg.internalNote ?? '')
                         }
-                        className="rounded-xl border border-white/15 px-3 py-1.5 text-xs hover:border-[#8975FF] cursor-pointer"
+                        className="rounded-xl border border-white/15 px-3.5 py-2 text-xs hover:border-[#8975FF] cursor-pointer touch-manipulation shrink-0"
                       >
                         Save Note
                       </button>
@@ -1012,7 +1117,7 @@ export const AdminPage: FC = () => {
                   setTestiCompany('');
                   setTestiQuote('');
                 }}
-                className="rounded-2xl glass-panel p-6 space-y-4"
+                className="rounded-2xl glass-panel p-4 sm:p-6 space-y-4"
               >
                 <h2 className="text-lg font-bold">Add Testimonial</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -1070,7 +1175,7 @@ export const AdminPage: FC = () => {
                 </div>
                 <button
                   type="submit"
-                  className="rounded-full bg-white px-5 py-2 text-xs font-semibold text-[#08090D] cursor-pointer"
+                  className="rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#08090D] cursor-pointer touch-manipulation"
                 >
                   Add Testimonial
                 </button>
@@ -1080,15 +1185,15 @@ export const AdminPage: FC = () => {
                 {data.testimonials.map((t) => (
                   <div
                     key={t.id}
-                    className="flex items-center justify-between gap-4 rounded-2xl glass-panel p-4"
+                    className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 rounded-2xl glass-panel p-4"
                   >
-                    <div>
-                      <div className="font-semibold">
+                    <div className="min-w-0 flex-1">
+                      <div className="font-semibold break-words">
                         {t.name} {t.company ? `· ${t.company}` : ''}
                       </div>
                       <div className="text-xs text-[#A5A9B7] line-clamp-1">"{t.quote.en}"</div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 shrink-0">
                       <button
                         type="button"
                         onClick={() =>
@@ -1096,7 +1201,7 @@ export const AdminPage: FC = () => {
                             status: t.status === 'published' ? 'draft' : 'published',
                           })
                         }
-                        className="rounded-lg border border-white/15 px-3 py-1.5 text-xs cursor-pointer"
+                        className="rounded-lg border border-white/15 px-3 py-1.5 text-xs cursor-pointer touch-manipulation"
                       >
                         {t.status}
                       </button>
@@ -1106,7 +1211,7 @@ export const AdminPage: FC = () => {
                           if (window.confirm(`Delete testimonial from ${t.name}?`))
                             deleteTestimonial(t.id);
                         }}
-                        className="rounded-lg border border-rose-400/30 p-1.5 text-rose-300 cursor-pointer"
+                        className="rounded-lg border border-rose-400/30 p-2 text-rose-300 cursor-pointer touch-manipulation"
                         aria-label={`Delete ${t.name}`}
                       >
                         <Trash2 className="h-4 w-4" />
@@ -1120,9 +1225,9 @@ export const AdminPage: FC = () => {
 
           {/* TEAM */}
           {activeTab === 'team' && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
               {data.team.map((member) => (
-                <div key={member.id} className="rounded-2xl glass-panel p-6 space-y-4">
+                <div key={member.id} className="rounded-2xl glass-panel p-4 sm:p-6 space-y-4">
                   <div className="flex items-center gap-4">
                     <img
                       src={member.portrait}
@@ -1186,7 +1291,7 @@ export const AdminPage: FC = () => {
                   setSkillGroupDesc('');
                   setSkillItemsCsv('');
                 }}
-                className="rounded-2xl glass-panel p-6 space-y-4"
+                className="rounded-2xl glass-panel p-4 sm:p-6 space-y-4"
               >
                 <h2 className="text-lg font-bold">Add Skill Group</h2>
                 <input
@@ -1210,7 +1315,7 @@ export const AdminPage: FC = () => {
                 />
                 <button
                   type="submit"
-                  className="rounded-full bg-white px-5 py-2 text-xs font-semibold text-[#08090D] cursor-pointer"
+                  className="rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#08090D] cursor-pointer touch-manipulation"
                 >
                   Add Skill Group
                 </button>
@@ -1220,11 +1325,11 @@ export const AdminPage: FC = () => {
                 {data.skillGroups.map((sg) => (
                   <div
                     key={sg.id}
-                    className="flex items-center justify-between gap-4 rounded-2xl glass-panel p-4"
+                    className="flex items-center justify-between gap-3 sm:gap-4 rounded-2xl glass-panel p-4"
                   >
-                    <div>
-                      <div className="font-semibold">{sg.title.en}</div>
-                      <div className="text-xs text-[#737989]">
+                    <div className="min-w-0 flex-1">
+                      <div className="font-semibold break-words">{sg.title.en}</div>
+                      <div className="text-xs text-[#737989] break-words">
                         {sg.skills.map((s) => s.name).join(', ')}
                       </div>
                     </div>
@@ -1234,7 +1339,7 @@ export const AdminPage: FC = () => {
                         if (window.confirm(`Delete skill group "${sg.title.en}"?`))
                           deleteSkillGroup(sg.id);
                       }}
-                      className="rounded-lg border border-rose-400/30 p-1.5 text-rose-300 cursor-pointer"
+                      className="rounded-lg border border-rose-400/30 p-2 text-rose-300 cursor-pointer touch-manipulation shrink-0"
                       aria-label={`Delete ${sg.title.en}`}
                     >
                       <Trash2 className="h-4 w-4" />
@@ -1247,7 +1352,7 @@ export const AdminPage: FC = () => {
 
           {/* SITE SETTINGS */}
           {activeTab === 'settings' && (
-            <div className="rounded-2xl glass-panel p-6 space-y-5">
+            <div className="rounded-2xl glass-panel p-4 sm:p-6 space-y-5">
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-bold">Site Settings</h2>
                 {settingsSaved && (

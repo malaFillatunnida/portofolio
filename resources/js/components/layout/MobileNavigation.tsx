@@ -54,147 +54,174 @@ export const MobileNavigation: FC<MobileNavigationProps> = ({
   return (
     <AnimatePresence>
       {isOpen && (
-        <motion.div
+        <div
+          id="mobile-navigation-drawer"
           role="dialog"
           aria-modal="true"
           aria-label={locale === 'id' ? 'Menu navigasi' : 'Navigation menu'}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-          className="fixed inset-0 z-[60] flex flex-col bg-[#08090D]/90 backdrop-blur-[28px] lg:hidden"
+          className="fixed inset-0 z-[60] lg:hidden"
         >
-          {/* Ambient glow inside drawer */}
-          <div
+          {/* Backdrop */}
+          <motion.div
             aria-hidden="true"
-            className="pointer-events-none absolute -top-24 right-0 h-72 w-72 rounded-full bg-[#8975FF]/20 blur-[100px]"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            onClick={onClose}
+            className="fixed inset-0 bg-black/65 backdrop-blur-sm"
           />
 
-          {/* Top bar */}
-          <div className="flex items-center justify-between px-5 pt-6 pb-4 border-b border-[rgba(235,239,255,0.10)]">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[rgba(235,239,255,0.2)] bg-[rgba(137,117,255,0.16)]">
-                <img
-                  src="/assets/brand/fillscode-symbol-white.svg"
-                  alt="Fills Code"
-                  className="h-6 w-6 object-contain"
-                />
-              </span>
-              <span className="text-base font-semibold tracking-tight text-[#F4F5FA]">
-                fills code
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={locale === 'id' ? 'Tutup menu' : 'Close menu'}
-              className="flex h-11 w-11 items-center justify-center rounded-full border border-[rgba(235,239,255,0.16)] bg-[rgba(20,22,31,0.72)] text-[#F4F5FA] transition-all duration-200 hover:border-[rgba(137,117,255,0.5)] active:scale-95 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8975FF]"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-
-          {/* Main links */}
-          <motion.nav
-            aria-label="Mobile navigation"
-            initial={{ y: 16, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 12, opacity: 0 }}
-            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            className="flex flex-1 flex-col justify-between px-6 py-8 overflow-y-auto"
+          {/* Right-side Sidebar Drawer */}
+          <motion.aside
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '100%' }}
+            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            className="fixed inset-y-0 right-0 z-10 flex w-[82%] max-w-[320px] flex-col overflow-hidden border-l border-[rgba(235,239,255,0.12)] bg-[#0D101A]/95 backdrop-blur-2xl shadow-[-24px_0_60px_rgba(0,0,0,0.6)]"
           >
-            <ul className="flex flex-col gap-2">
-              {navItems.map((item, idx) => {
-                const isActive = activeId === item.id;
-                return (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onNavigate(item);
-                        onClose();
-                      }}
-                      className={`group flex w-full items-center justify-between rounded-2xl px-4 py-4 text-left text-2xl font-semibold tracking-tight transition-all ${
-                        isActive
-                          ? 'bg-[rgba(137,117,255,0.16)] text-[#F4F5FA] border border-[rgba(137,117,255,0.35)]'
-                          : 'text-[#A5A9B7] hover:bg-[rgba(255,255,255,0.04)] hover:text-[#F4F5FA]'
-                      }`}
-                    >
-                      <span className="flex items-center gap-3.5">
-                        <span className="font-mono text-xs text-[#737989]">
-                          0{idx + 1}
-                        </span>
-                        <span>{item.label}</span>
-                      </span>
-                      <ArrowUpRight className="h-5 w-5 opacity-50 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100" />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+            {/* Ambient glow inside drawer */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-20 -right-16 h-60 w-60 rounded-full bg-[#8975FF]/20 blur-[90px]"
+            />
 
-            <div className="mt-8 flex flex-col gap-5 border-t border-[rgba(235,239,255,0.10)] pt-6">
-              {/* Language switcher */}
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.14em] text-[#737989]">
-                  <Globe className="h-3.5 w-3.5" />
-                  {locale === 'id' ? 'Bahasa' : 'Language'}
+            {/* Top bar */}
+            <div className="relative flex items-center justify-between border-b border-[rgba(235,239,255,0.10)] px-5 py-4">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[rgba(235,239,255,0.2)] bg-[rgba(137,117,255,0.16)]">
+                  <img
+                    src="/assets/brand/fillscode-symbol-white.svg"
+                    alt="Fills Code"
+                    className="h-5 w-5 object-contain"
+                  />
                 </span>
-                <div className="inline-flex rounded-full border border-[rgba(235,239,255,0.14)] bg-[rgba(20,22,31,0.7)] p-1">
-                  {(['en', 'id'] as const).map((lang) => (
-                    <button
-                      key={lang}
-                      type="button"
-                      onClick={() => onToggleLocale(lang)}
-                      className={`rounded-full px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider transition-colors ${
-                        locale === lang
-                          ? 'bg-[#F4F5FA] text-[#08090D]'
-                          : 'text-[#A5A9B7] hover:text-[#F4F5FA]'
-                      }`}
-                    >
-                      {lang}
-                    </button>
-                  ))}
-                </div>
+                <span className="text-base font-semibold tracking-tight text-[#F4F5FA]">
+                  fills code
+                </span>
               </div>
 
-              {/* Primary CTA */}
               <button
                 type="button"
-                onClick={() => {
-                  onContactClick();
-                  onClose();
-                }}
-                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#F4F5FA] px-6 py-4 text-sm font-semibold text-[#08090D] shadow-[0_0_30px_rgba(137,117,255,0.22)] transition-transform active:scale-[0.98]"
+                onClick={onClose}
+                aria-label={locale === 'id' ? 'Tutup menu' : 'Close menu'}
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-[rgba(235,239,255,0.16)] bg-[rgba(20,22,31,0.72)] text-[#F4F5FA] transition-all duration-200 hover:border-[rgba(137,117,255,0.5)] active:scale-95 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8975FF]"
               >
-                <span>{locale === 'id' ? 'Hubungi Saya' : 'Contact Me'}</span>
-                <ArrowUpRight className="h-4 w-4" />
+                <X className="h-5 w-5" />
               </button>
-
-              {/* Active socials */}
-              {socials.length > 0 && (
-                <div className="flex flex-wrap items-center justify-center gap-4 pt-1">
-                  {socials.map((s, index) => {
-                    const url = s.href || s.url || '#';
-                    const name = s.label || s.name || 'Social';
-                    return (
-                      <a
-                        key={`${name}-${index}`}
-                        href={url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-xs font-medium text-[#A5A9B7] transition-colors hover:text-[#F4F5FA]"
-                      >
-                        {name}
-                      </a>
-                    );
-                  })}
-                </div>
-              )}
             </div>
-          </motion.nav>
-        </motion.div>
+
+            {/* Main links + footer */}
+            <nav
+              aria-label="Mobile navigation"
+              className="relative flex flex-1 flex-col justify-between overflow-y-auto px-4 py-6"
+            >
+              <ul className="flex flex-col gap-1.5">
+                {navItems.map((item, idx) => {
+                  const isActive = activeId === item.id;
+                  return (
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onNavigate(item);
+                          onClose();
+                        }}
+                        className={`group relative flex w-full items-center justify-between rounded-xl px-3.5 py-3.5 text-left text-lg font-semibold tracking-tight transition-all touch-manipulation ${
+                          isActive
+                            ? 'border border-[rgba(137,117,255,0.45)] bg-[rgba(137,117,255,0.18)] text-[#F4F5FA] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
+                            : 'border border-transparent text-[#A5A9B7] hover:bg-[rgba(255,255,255,0.04)] hover:text-[#F4F5FA]'
+                        }`}
+                      >
+                        {isActive && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute left-0 top-2.5 bottom-2.5 w-1 rounded-r-full bg-[#8975FF]"
+                          />
+                        )}
+                        <span className="flex items-center gap-3 pl-1">
+                          <span
+                            className={`font-mono text-xs ${
+                              isActive ? 'text-[#A99BFF]' : 'text-[#737989]'
+                            }`}
+                          >
+                            0{idx + 1}
+                          </span>
+                          <span>{item.label}</span>
+                        </span>
+                        <ArrowUpRight
+                          className={`h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 ${
+                            isActive ? 'text-[#A99BFF] opacity-100' : 'opacity-45 group-hover:opacity-100'
+                          }`}
+                        />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+
+              <div className="mt-6 flex flex-col gap-4 border-t border-[rgba(235,239,255,0.10)] pt-5">
+                {/* Language switcher */}
+                <div className="flex items-center justify-between px-1">
+                  <span className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.14em] text-[#737989]">
+                    <Globe className="h-3.5 w-3.5" />
+                    {locale === 'id' ? 'Bahasa' : 'Language'}
+                  </span>
+                  <div className="inline-flex rounded-full border border-[rgba(235,239,255,0.14)] bg-[rgba(20,22,31,0.7)] p-1">
+                    {(['en', 'id'] as const).map((lang) => (
+                      <button
+                        key={lang}
+                        type="button"
+                        onClick={() => onToggleLocale(lang)}
+                        className={`rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wider transition-colors touch-manipulation ${
+                          locale === lang
+                            ? 'bg-[#F4F5FA] text-[#08090D]'
+                            : 'text-[#A5A9B7] hover:text-[#F4F5FA]'
+                        }`}
+                      >
+                        {lang}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Primary CTA */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    onContactClick();
+                    onClose();
+                  }}
+                  className="flex w-full items-center justify-center gap-2 rounded-full bg-[#F4F5FA] px-5 py-3.5 text-sm font-semibold text-[#08090D] shadow-[0_0_30px_rgba(137,117,255,0.22)] transition-transform active:scale-[0.98] touch-manipulation"
+                >
+                  <span>{locale === 'id' ? 'Hubungi Saya' : 'Contact Me'}</span>
+                  <ArrowUpRight className="h-4 w-4" />
+                </button>
+
+                {/* Active socials */}
+                {socials.length > 0 && (
+                  <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 pt-1">
+                    {socials.map((s, index) => {
+                      const url = s.href || s.url || '#';
+                      const name = s.label || s.name || 'Social';
+                      return (
+                        <a
+                          key={`${name}-${index}`}
+                          href={url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="py-1 text-xs font-medium text-[#A5A9B7] transition-colors hover:text-[#F4F5FA] touch-manipulation"
+                        >
+                          {name}
+                        </a>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </nav>
+          </motion.aside>
+        </div>
       )}
     </AnimatePresence>
   );

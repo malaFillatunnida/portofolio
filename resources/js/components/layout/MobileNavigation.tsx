@@ -74,7 +74,7 @@ export const MobileNavigation: FC<MobileNavigationProps> = ({
           <div className="flex items-center justify-between px-5 pt-6 pb-4 border-b border-[rgba(235,239,255,0.10)]">
             <div className="flex items-center gap-2.5">
               <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[rgba(235,239,255,0.2)] bg-[rgba(137,117,255,0.16)] text-xs font-bold tracking-wider text-[#F4F5FA]">
-                FW
+                FC
               </span>
               <span className="text-base font-semibold tracking-tight text-[#F4F5FA]">
                 fills code

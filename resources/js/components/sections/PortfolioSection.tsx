@@ -1,9 +1,10 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import type { FC, KeyboardEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { usePortfolioStore } from '../../data/store';
+import { usePinnedSection } from '../../motion/usePinnedSection';
 import { GlassPanel } from '../ui/GlassPanel';
 import { SectionHeading } from '../ui/SectionHeading';
 
@@ -61,6 +62,7 @@ const FALLBACK_PROJECTS: PortfolioProject[] = [
 ];
 
 export const PortfolioSection: FC = () => {
+  const sectionRef = useRef<HTMLElement>(null);
   const { locale, data } = usePortfolioStore();
   const navigate = useNavigate();
   const isId = locale === 'id';
@@ -85,6 +87,7 @@ export const PortfolioSection: FC = () => {
 
   const [activeIndex, setActiveIndex] = useState(0);
   const total = projects.length;
+  usePinnedSection(sectionRef, { end: '+=60%', deps: [total] });
 
   const goPrev = useCallback(() => {
     setActiveIndex((prev) => (prev - 1 + total) % total);
@@ -118,10 +121,12 @@ export const PortfolioSection: FC = () => {
   return (
     <section
       id="work"
-      className="relative z-10 py-24 md:py-36 scroll-mt-24 overflow-hidden"
+      ref={sectionRef}
+      className="relative z-10 py-20 md:py-28 scroll-mt-24 overflow-hidden"
     >
       <div className="mx-auto w-[min(100%-32px,1320px)]">
-        <SectionHeading
+        <div className="pin-header">
+          <SectionHeading
           eyebrow={isId ? 'Portofolio Pilihan' : 'Popular Portfolio'}
           title={
             isId
@@ -144,6 +149,7 @@ export const PortfolioSection: FC = () => {
             </Link>
           }
         />
+        </div>
 
         {/* 3D Cover-Flow Carousel */}
         <div
@@ -152,7 +158,7 @@ export const PortfolioSection: FC = () => {
           aria-label={isId ? 'Karosel proyek pilihan' : 'Selected projects carousel'}
           tabIndex={0}
           onKeyDown={handleKeyDown}
-          className="mt-14 outline-none focus-visible:ring-2 focus-visible:ring-[#8975FF]/60 rounded-3xl"
+          className="pin-card mt-12 outline-none focus-visible:ring-2 focus-visible:ring-[#8975FF]/60 rounded-3xl"
         >
           {/* Desktop 3D Perspective Stage */}
           <div className="hidden md:flex relative h-[470px] lg:h-[510px] items-center justify-center [perspective:1400px]">
@@ -237,7 +243,12 @@ export const PortfolioSection: FC = () => {
                     </div>
 
                     {/* Details */}
-                    <div className="mt-4 px-2 pb-2 flex items-end justify-between gap-4">
+                    <div
+                      aria-hidden={!isCenter}
+                      className={`mt-4 px-2 pb-2 flex items-end justify-between gap-4 transition-opacity duration-300 ${
+                        isCenter ? 'opacity-100' : 'opacity-0 pointer-events-none select-none'
+                      }`}
+                    >
                       <div className="min-w-0">
                         <div className="mb-1.5 flex items-center gap-2">
                           <span className="rounded-full border border-[rgba(235,239,255,0.16)] bg-[rgba(25,28,39,0.75)] px-2.5 py-0.5 text-[10px] font-medium text-[#A99BFF]">

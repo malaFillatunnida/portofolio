@@ -1,7 +1,7 @@
-import React from 'react';
-import { motion } from 'motion/react';
+import React, { useRef } from 'react';
 import { Globe, Sparkles, Users, Code2, ExternalLink } from 'lucide-react';
 import { usePortfolioStore } from '../../data/store';
+import { usePinnedSection } from '../../motion/usePinnedSection';
 import { pickLocale } from '../../lib/localize';
 
 function renderSocialIcon(label: string) {
@@ -56,6 +56,7 @@ const CursiveSignature: React.FC<{ name: string }> = ({ name }) => {
 };
 
 export const TeamSection: React.FC = () => {
+  const sectionRef = useRef<HTMLElement>(null);
   const { data, locale } = usePortfolioStore();
   const rawTeam = data.team ?? [];
 
@@ -68,7 +69,7 @@ export const TeamSection: React.FC = () => {
         en: 'Crafts fluid interfaces, motion choreography, and responsive design systems.',
         id: 'Merancang antarmuka responsif, animasi halus, dan sistem desain modern.',
       },
-      portrait: '/assets/image/fills.png',
+      portrait: '/assets/image/fills.webp',
       socials: [
         { label: 'GitHub', href: 'https://github.com' },
         { label: 'LinkedIn', href: 'https://linkedin.com' },
@@ -82,7 +83,7 @@ export const TeamSection: React.FC = () => {
         en: 'Architects resilient backends, APIs, and scalable web applications.',
         id: 'Membangun arsitektur backend tangguh, API, dan aplikasi web yang skalabel.',
       },
-      portrait: '/assets/image/saxs.png',
+      portrait: '/assets/image/saxs.webp',
       socials: [
         { label: 'GitHub', href: 'https://github.com' },
         { label: 'LinkedIn', href: 'https://linkedin.com' },
@@ -91,6 +92,7 @@ export const TeamSection: React.FC = () => {
   ];
 
   const members = rawTeam.length >= 2 ? rawTeam.slice(0, 2) : defaultTeam;
+  usePinnedSection(sectionRef, { end: '+=60%', deps: [members.length] });
 
   const copy =
     locale === 'id'
@@ -124,8 +126,9 @@ export const TeamSection: React.FC = () => {
   return (
     <section
       id="team"
+      ref={sectionRef}
       aria-labelledby="team-heading"
-      className="relative py-24 sm:py-32 lg:py-40 overflow-hidden"
+      className="relative py-20 sm:py-24 lg:py-28 scroll-mt-24 overflow-hidden"
     >
       {/* Subtle ambient glow */}
       <div
@@ -139,13 +142,7 @@ export const TeamSection: React.FC = () => {
       <div className="relative mx-auto max-w-[1320px] px-5 sm:px-8 lg:px-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
           {/* Left Column */}
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-80px' }}
-            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:col-span-5 space-y-6"
-          >
+          <div className="pin-header lg:col-span-5 space-y-6">
             <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-4 py-1.5 text-xs font-medium uppercase tracking-[0.14em] text-[#A99BFF]">
               <Users className="h-3.5 w-3.5" />
               <span>{copy.eyebrow}</span>
@@ -161,7 +158,7 @@ export const TeamSection: React.FC = () => {
               </span>
             </h2>
 
-            <p className="max-w-md text-base sm:text-lg text-[#A5A9B7] leading-relaxed">
+            <p className="max-w-md text-base sm:text-lg text-[#A1A8B8] leading-relaxed">
               {copy.subcopy}
             </p>
 
@@ -172,7 +169,7 @@ export const TeamSection: React.FC = () => {
                   <div className="text-lg sm:text-xl font-bold tracking-tight text-[#F4F5FA]">
                     {stat.value}
                   </div>
-                  <div className="mt-0.5 text-[11px] uppercase tracking-[0.1em] text-[#737989]">
+                  <div className="mt-0.5 text-[11px] uppercase tracking-[0.1em] text-[#9CA3AF]">
                     {stat.label}
                   </div>
                 </div>
@@ -186,7 +183,7 @@ export const TeamSection: React.FC = () => {
                 {copy.badge}
               </span>
             </div>
-          </motion.div>
+          </div>
 
           {/* Right Column: Dual Portraits + Orbital Ring */}
           <div className="lg:col-span-7 relative">
@@ -222,25 +219,21 @@ export const TeamSection: React.FC = () => {
             <div className="relative grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-5 items-stretch">
               {members.map((member, idx) => {
                 const isFirst = idx === 0;
-                const portraitSrc =
+                const fallbackPng = isFirst ? '/assets/image/fills.png' : '/assets/image/saxs.png';
+                const rawSrc =
                   member.portrait ||
-                  (isFirst ? '/assets/image/fills.png' : '/assets/image/saxs.png');
+                  (isFirst ? '/assets/image/fills.webp' : '/assets/image/saxs.webp');
+                const portraitSrc = rawSrc.endsWith('.png')
+                  ? rawSrc.replace(/\.png$/, '.webp')
+                  : rawSrc;
                 const roleText = pickLocale(member.role, locale);
                 const bioText = pickLocale(member.bio, locale);
                 const socials: { label: string; href: string }[] = member.socials || [];
 
                 return (
-                  <motion.article
+                  <article
                     key={member.id || member.name}
-                    initial={{ opacity: 0, y: 28 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, margin: '-60px' }}
-                    transition={{
-                      duration: 0.65,
-                      delay: idx * 0.12,
-                      ease: [0.22, 1, 0.36, 1],
-                    }}
-                    className={`group relative flex flex-col rounded-[28px] glass-panel overflow-hidden border border-white/15 transition-colors hover:border-[#8975FF]/40 ${
+                    className={`pin-card group relative flex flex-col rounded-[28px] glass-panel overflow-hidden border border-white/15 transition-colors hover:border-[#8975FF]/40 ${
                       !isFirst ? 'sm:mt-8' : ''
                     }`}
                   >
@@ -248,9 +241,17 @@ export const TeamSection: React.FC = () => {
                     <div className="relative aspect-[4/4.6] w-full overflow-hidden bg-gradient-to-b from-[#161925] to-[#0B0C12]">
                       <img
                         src={portraitSrc}
+                        onError={(e) => {
+                          const img = e.currentTarget;
+                          if (!img.dataset.fallback) {
+                            img.dataset.fallback = '1';
+                            img.src = fallbackPng;
+                          }
+                        }}
                         alt={`${member.name} — ${roleText}`}
                         className="h-full w-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.03]"
-                        loading="lazy"
+                        loading="eager"
+                        decoding="async"
                       />
                       {/* Bottom vignette for card readability */}
                       <div
@@ -274,7 +275,7 @@ export const TeamSection: React.FC = () => {
                       </div>
 
                       {bioText && (
-                        <p className="mt-3 text-sm text-[#A5A9B7] leading-relaxed line-clamp-2">
+                        <p className="mt-3 text-sm text-[#A1A8B8] leading-relaxed line-clamp-2">
                           {bioText}
                         </p>
                       )}
@@ -288,7 +289,7 @@ export const TeamSection: React.FC = () => {
                               target="_blank"
                               rel="noopener noreferrer"
                               aria-label={`${member.name} on ${soc.label}`}
-                              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/12 bg-white/[0.04] text-[#A5A9B7] transition-all hover:-translate-y-0.5 hover:border-[#8975FF]/50 hover:text-[#F4F5FA]"
+                              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/12 bg-white/[0.04] text-[#A1A8B8] transition-all hover:-translate-y-0.5 hover:border-[#8975FF]/50 hover:text-[#F4F5FA]"
                             >
                               {renderSocialIcon(soc.label)}
                             </a>
@@ -296,7 +297,7 @@ export const TeamSection: React.FC = () => {
                         </div>
                       )}
                     </div>
-                  </motion.article>
+                  </article>
                 );
               })}
             </div>

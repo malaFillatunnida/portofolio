@@ -154,14 +154,14 @@ export const SiteNavbar: FC = () => {
               : 'h-[66px] md:h-[76px] px-4 md:px-6 bg-[rgba(20,22,31,0.64)] border-[rgba(235,239,255,0.14)] shadow-[0_20px_70px_rgba(0,0,0,0.38)]'
           } backdrop-blur-[22px]`}
         >
-          {/* Left: FW Monogram + fills code wordmark */}
+          {/* Left: FC Monogram + fills code wordmark */}
           <button
             type="button"
             onClick={() => scrollToTarget('home')}
             className="group flex items-center gap-2.5 rounded-full py-1 pr-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8975FF]"
           >
             <span className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[rgba(235,239,255,0.20)] bg-gradient-to-br from-[#8975FF]/30 via-[#668BFF]/20 to-transparent text-xs font-bold tracking-wider text-[#F4F5FA] shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] transition-transform duration-200 group-hover:scale-105">
-              FW
+              FC
             </span>
             <span className="text-[15px] md:text-base font-semibold tracking-[-0.02em] text-[#F4F5FA]">
               fills code
@@ -216,7 +216,7 @@ export const SiteNavbar: FC = () => {
                   className={`rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider transition-colors ${
                     currentLocale === lang
                       ? 'bg-[rgba(235,239,255,0.16)] text-[#F4F5FA]'
-                      : 'text-[#737989] hover:text-[#A5A9B7]'
+                      : 'text-[#9CA3AF] hover:text-[#F4F5FA]'
                   }`}
                 >
                   {lang}

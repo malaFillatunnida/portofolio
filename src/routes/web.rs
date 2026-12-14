@@ -4,6 +4,9 @@ use laravel::prelude::*;
 use crate::http::handlers::portfolio;
 
 pub fn routes(route: &mut Router) {
+    route.get("/robots.txt", portfolio::robots_txt);
+    route.get("/sitemap.xml", portfolio::sitemap_xml);
+
     route.get("/", portfolio::home);
     route.get("/en", portfolio::home);
     route.get("/id", portfolio::home);

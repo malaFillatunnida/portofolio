@@ -1,10 +1,12 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ChevronLeft, ChevronRight, Star, BadgeCheck, Quote, ShieldCheck } from 'lucide-react';
 import { usePortfolioStore } from '../../data/store';
+import { usePinnedSection } from '../../motion/usePinnedSection';
 import { pickLocale } from '../../lib/localize';
 
 export const TestimonialsSection: React.FC = () => {
+  const sectionRef = useRef<HTMLElement>(null);
   const { data, locale } = usePortfolioStore();
   const rawTestimonials = data.testimonials ?? [];
 
@@ -18,6 +20,7 @@ export const TestimonialsSection: React.FC = () => {
 
   const count = testimonials.length;
   const safeIndex = count > 0 ? activeIndex % count : 0;
+  usePinnedSection(sectionRef, { end: '+=55%', deps: [count] });
 
   const goTo = useCallback(
     (nextIdx: number) => {
@@ -104,10 +107,11 @@ export const TestimonialsSection: React.FC = () => {
   return (
     <section
       id="testimonials"
+      ref={sectionRef}
       aria-labelledby="testimonials-heading"
       onKeyDown={handleKeyDown}
       tabIndex={-1}
-      className="relative py-24 sm:py-32 lg:py-40 overflow-hidden outline-none"
+      className="relative py-20 sm:py-24 lg:py-28 scroll-mt-24 overflow-hidden outline-none"
     >
       {/* Ambient background glow */}
       <div
@@ -120,7 +124,7 @@ export const TestimonialsSection: React.FC = () => {
 
       <div className="relative mx-auto max-w-[1320px] px-5 sm:px-8 lg:px-12">
         {/* Centered Header */}
-        <div className="mx-auto max-w-2xl text-center mb-14 sm:mb-16">
+        <div className="pin-header mx-auto max-w-2xl text-center mb-12 sm:mb-14">
           <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-4 py-1.5 text-xs font-medium uppercase tracking-[0.14em] text-[#A99BFF] mb-5">
             <span className="h-1.5 w-1.5 rounded-full bg-[#8975FF]" />
             {copy.eyebrow}
@@ -140,7 +144,7 @@ export const TestimonialsSection: React.FC = () => {
         </div>
 
         {/* Carousel Stage */}
-        <div className="relative flex items-center justify-center gap-6 lg:gap-8">
+        <div className="pin-card relative flex items-center justify-center gap-6 lg:gap-8">
           {/* Left Angled Side Card (Desktop) */}
           {prevItem && count > 2 && (
             <button
@@ -325,13 +329,13 @@ export const TestimonialsSection: React.FC = () => {
         )}
 
         {/* Bottom Trust Strip */}
-        <div className="mt-14 mx-auto max-w-4xl rounded-2xl border border-white/10 bg-white/[0.02] px-6 py-4 backdrop-blur-md">
+        <div className="pin-card mt-12 mx-auto max-w-4xl rounded-2xl border border-white/10 bg-white/[0.02] px-6 py-4 backdrop-blur-md">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-2 text-xs uppercase tracking-[0.12em] text-[#737989]">
+            <div className="flex items-center gap-2 text-xs uppercase tracking-[0.12em] text-[#9CA3AF]">
               <ShieldCheck className="h-4 w-4 text-[#8975FF]" />
               <span>{copy.trustLabel}</span>
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs sm:text-sm font-medium text-[#A5A9B7]">
+            <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs sm:text-sm font-medium text-[#A1A8B8]">
               {copy.trustItems.map((label) => (
                 <span key={label} className="flex items-center gap-2">
                   <span className="h-1 w-1 rounded-full bg-[#668BFF]" />

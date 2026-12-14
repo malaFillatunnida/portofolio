@@ -5,6 +5,29 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 gsap.registerPlugin(ScrollTrigger);
 
+let activeLenis: Lenis | null = null;
+
+export function getLenis(): Lenis | null {
+  return activeLenis;
+}
+
+export function stopLenis(): void {
+  if (typeof document !== 'undefined') {
+    document.documentElement.dataset.entranceLock = 'true';
+    document.documentElement.style.overflow = 'hidden';
+  }
+  activeLenis?.stop();
+}
+
+export function startLenis(): void {
+  if (typeof document !== 'undefined') {
+    delete document.documentElement.dataset.entranceLock;
+    document.documentElement.style.overflow = '';
+  }
+  activeLenis?.start();
+  ScrollTrigger.refresh();
+}
+
 interface SmoothScrollProps {
   children: ReactNode;
   enabled?: boolean;
@@ -29,6 +52,12 @@ export function SmoothScroll({ children, enabled = true }: SmoothScrollProps) {
       anchors: true,
     });
 
+    activeLenis = lenis;
+
+    if (document.documentElement.dataset.entranceLock === 'true') {
+      lenis.stop();
+    }
+
     lenis.on('scroll', ScrollTrigger.update);
 
     const tick = (time: number) => {
@@ -50,6 +79,9 @@ export function SmoothScroll({ children, enabled = true }: SmoothScrollProps) {
     return () => {
       mediaQuery.removeEventListener('change', handleReducedMotionChange);
       gsap.ticker.remove(tick);
+      if (activeLenis === lenis) {
+        activeLenis = null;
+      }
       lenis.destroy();
     };
   }, [enabled]);

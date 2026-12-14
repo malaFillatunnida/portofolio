@@ -436,7 +436,7 @@ Di DuitAI, prioritas kami adalah meringkas pencatatan menjadi satu kalimat singk
         en: 'Shapes visual systems, editorial typography, and intuitive user flows—turning complex product ideas into tactile, human-centered interfaces.',
         id: 'Merancang sistem visual, tipografi editorial, dan alur pengguna yang intuitif—mengubah ide kompleks menjadi antarmuka yang nyaman digunakan.',
       },
-      portrait: '/assets/image/fills.png',
+      portrait: '/assets/image/fills.webp',
       socials: [
         { label: 'GitHub', href: 'https://github.com/fillscode' },
         { label: 'LinkedIn', href: 'https://linkedin.com/company/fillscode' },
@@ -455,7 +455,7 @@ Di DuitAI, prioritas kami adalah meringkas pencatatan menjadi satu kalimat singk
         en: 'Builds resilient web architectures, fluid GSAP/Motion choreography, and fast, accessible TypeScript applications from concept to production.',
         id: 'Membangun arsitektur web yang tangguh, koreografi GSAP/Motion yang mulus, serta aplikasi TypeScript yang cepat dan aksesibel hingga produksi.',
       },
-      portrait: '/assets/image/saxs.png',
+      portrait: '/assets/image/saxs.webp',
       socials: [
         { label: 'GitHub', href: 'https://github.com/fillscode' },
         { label: 'LinkedIn', href: 'https://linkedin.com/company/fillscode' },
@@ -593,7 +593,7 @@ Di DuitAI, prioritas kami adalah meringkas pencatatan menjadi satu kalimat singk
       en: 'Crafting modern web experiences with clean code, thoughtful design, and creative ideas.',
       id: 'Merancang pengalaman web modern dengan kode bersih, desain penuh pertimbangan, dan ide kreatif.',
     },
-    heroPortrait: '/assets/image/hero.png',
+    heroPortrait: '/assets/image/hero.webp',
     aboutEyebrow: {
       en: 'A little about what we do',
       id: 'Sekilas tentang apa yang kami kerjakan',
@@ -606,8 +606,8 @@ Di DuitAI, prioritas kami adalah meringkas pencatatan menjadi satu kalimat singk
       en: 'Fills Code is a two-person creative development studio based in Semarang. We partner with founders, institutions, and growing teams to design and engineer web products that feel unmistakable, fast, and human.',
       id: 'Fills Code adalah studio pengembangan kreatif beranggotakan dua orang yang berbasis di Semarang. Kami bermitra dengan founder, institusi, dan tim yang sedang berkembang untuk merancang produk web yang cepat, khas, dan ramah pengguna.',
     },
-    email: 'hello@fillscode.dev',
-    phone: '+62 812-3456-7890',
+    email: 'hello@fillscode.tech',
+    phone: '',
     location: {
       en: 'Semarang, Indonesia',
       id: 'Semarang, Indonesia',

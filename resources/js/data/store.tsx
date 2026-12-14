@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -28,6 +29,25 @@ import type {
 
 const STORAGE_KEY = 'fillscode_portfolio_v1';
 const LOCALE_STORAGE_KEY = 'fillscode_locale';
+const ADMIN_AUTH_KEY = 'fc_admin_auth';
+const ADMIN_TOKEN_KEY = 'fc_admin_token';
+export const DEFAULT_DEV_ADMIN_TOKEN = 'fillscode-dev-admin-token';
+
+export function getAdminToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const token = window.sessionStorage.getItem(ADMIN_TOKEN_KEY);
+    if (token && token.trim().length > 0) {
+      return token.trim();
+    }
+    if (window.sessionStorage.getItem(ADMIN_AUTH_KEY) === '1') {
+      return DEFAULT_DEV_ADMIN_TOKEN;
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return null;
+}
 
 function readStoredLocale(): Locale {
   if (typeof window === 'undefined') return 'en';
@@ -130,6 +150,7 @@ export interface PortfolioContextValue {
   // Settings
   updateSettings: (patch: Partial<SiteSettings>) => void;
   // Messages
+  fetchAdminMessages: () => Promise<void>;
   submitContact: (
     payload: ContactSubmissionPayload,
   ) => Promise<{ ok: boolean; viaApi: boolean; error?: string }>;
@@ -222,6 +243,53 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  const syncTimerRef = useRef<number | null>(null);
+
+  const syncContentToApi = useCallback(async (nextState: PortfolioState) => {
+    const token = getAdminToken();
+    if (!token || typeof window === 'undefined') return;
+
+    const { messages: _messages, ...publicSnapshot } = nextState;
+    try {
+      const res = await fetch('/api/admin/content', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          'X-Admin-Token': token,
+        },
+        body: JSON.stringify(publicSnapshot),
+      });
+      if (res.ok) {
+        setApiConnected(true);
+      }
+    } catch {
+      // Graceful offline/preview fallback: localStorage state is already persisted
+    }
+  }, []);
+
+  const scheduleContentSync = useCallback(
+    (nextState: PortfolioState) => {
+      if (typeof window === 'undefined' || !getAdminToken()) return;
+      if (syncTimerRef.current !== null) {
+        window.clearTimeout(syncTimerRef.current);
+      }
+      syncTimerRef.current = window.setTimeout(() => {
+        syncTimerRef.current = null;
+        void syncContentToApi(nextState);
+      }, 350);
+    },
+    [syncContentToApi],
+  );
+
+  useEffect(() => {
+    return () => {
+      if (syncTimerRef.current !== null && typeof window !== 'undefined') {
+        window.clearTimeout(syncTimerRef.current);
+      }
+    };
+  }, []);
+
   const commitState = useCallback((updater: (prev: PortfolioState) => PortfolioState) => {
     setState((prev) => {
       const next = updater(prev);
@@ -229,6 +297,18 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
       return next;
     });
   }, []);
+
+  const commitContentState = useCallback(
+    (updater: (prev: PortfolioState) => PortfolioState) => {
+      setState((prev) => {
+        const next = updater(prev);
+        writeStoredState(next);
+        scheduleContentSync(next);
+        return next;
+      });
+    },
+    [scheduleContentSync],
+  );
 
   const setLocale = useCallback((nextLocale: Locale) => {
     setLocaleState(nextLocale);
@@ -242,7 +322,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
   const addProject = useCallback(
     (project: Omit<Project, 'id'>): Project => {
       const created: Project = { ...project, id: createId('proj') };
-      commitState((prev) => ({
+      commitContentState((prev) => ({
         ...prev,
         projects: [...prev.projects, created],
         activityLogs: [
@@ -252,12 +332,12 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
       }));
       return created;
     },
-    [commitState],
+    [commitContentState],
   );
 
   const updateProject = useCallback(
     (id: string, patch: Partial<Project>) => {
-      commitState((prev) => ({
+      commitContentState((prev) => ({
         ...prev,
         projects: prev.projects.map((item) => (item.id === id ? { ...item, ...patch } : item)),
         activityLogs: [
@@ -266,12 +346,12 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
         ],
       }));
     },
-    [commitState],
+    [commitContentState],
   );
 
   const deleteProject = useCallback(
     (id: string) => {
-      commitState((prev) => ({
+      commitContentState((prev) => ({
         ...prev,
         projects: prev.projects.filter((item) => item.id !== id),
         activityLogs: [
@@ -280,14 +360,14 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
         ],
       }));
     },
-    [commitState],
+    [commitContentState],
   );
 
   // Articles CRUD
   const addArticle = useCallback(
     (article: Omit<Article, 'id'>): Article => {
       const created: Article = { ...article, id: createId('art') };
-      commitState((prev) => ({
+      commitContentState((prev) => ({
         ...prev,
         articles: [created, ...prev.articles],
         activityLogs: [
@@ -297,12 +377,12 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
       }));
       return created;
     },
-    [commitState],
+    [commitContentState],
   );
 
   const updateArticle = useCallback(
     (id: string, patch: Partial<Article>) => {
-      commitState((prev) => ({
+      commitContentState((prev) => ({
         ...prev,
         articles: prev.articles.map((item) => (item.id === id ? { ...item, ...patch } : item)),
         activityLogs: [
@@ -311,12 +391,12 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
         ],
       }));
     },
-    [commitState],
+    [commitContentState],
   );
 
   const deleteArticle = useCallback(
     (id: string) => {
-      commitState((prev) => ({
+      commitContentState((prev) => ({
         ...prev,
         articles: prev.articles.filter((item) => item.id !== id),
         activityLogs: [
@@ -325,14 +405,14 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
         ],
       }));
     },
-    [commitState],
+    [commitContentState],
   );
 
   // Certificates CRUD
   const addCertificate = useCallback(
     (certificate: Omit<Certificate, 'id'>): Certificate => {
       const created: Certificate = { ...certificate, id: createId('cert') };
-      commitState((prev) => ({
+      commitContentState((prev) => ({
         ...prev,
         certificates: [...prev.certificates, created],
         activityLogs: [
@@ -347,12 +427,12 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
       }));
       return created;
     },
-    [commitState],
+    [commitContentState],
   );
 
   const updateCertificate = useCallback(
     (id: string, patch: Partial<Certificate>) => {
-      commitState((prev) => ({
+      commitContentState((prev) => ({
         ...prev,
         certificates: prev.certificates.map((item) => (item.id === id ? { ...item, ...patch } : item)),
         activityLogs: [
@@ -361,12 +441,12 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
         ],
       }));
     },
-    [commitState],
+    [commitContentState],
   );
 
   const deleteCertificate = useCallback(
     (id: string) => {
-      commitState((prev) => ({
+      commitContentState((prev) => ({
         ...prev,
         certificates: prev.certificates.filter((item) => item.id !== id),
         activityLogs: [
@@ -375,14 +455,14 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
         ],
       }));
     },
-    [commitState],
+    [commitContentState],
   );
 
   // Testimonials CRUD
   const addTestimonial = useCallback(
     (testimonial: Omit<Testimonial, 'id'>): Testimonial => {
       const created: Testimonial = { ...testimonial, id: createId('test') };
-      commitState((prev) => ({
+      commitContentState((prev) => ({
         ...prev,
         testimonials: [...prev.testimonials, created],
         activityLogs: [
@@ -397,12 +477,12 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
       }));
       return created;
     },
-    [commitState],
+    [commitContentState],
   );
 
   const updateTestimonial = useCallback(
     (id: string, patch: Partial<Testimonial>) => {
-      commitState((prev) => ({
+      commitContentState((prev) => ({
         ...prev,
         testimonials: prev.testimonials.map((item) => (item.id === id ? { ...item, ...patch } : item)),
         activityLogs: [
@@ -411,12 +491,12 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
         ],
       }));
     },
-    [commitState],
+    [commitContentState],
   );
 
   const deleteTestimonial = useCallback(
     (id: string) => {
-      commitState((prev) => ({
+      commitContentState((prev) => ({
         ...prev,
         testimonials: prev.testimonials.filter((item) => item.id !== id),
         activityLogs: [
@@ -425,13 +505,13 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
         ],
       }));
     },
-    [commitState],
+    [commitContentState],
   );
 
   // Team
   const updateTeamMember = useCallback(
     (id: TeamMember['id'], patch: Partial<TeamMember>) => {
-      commitState((prev) => ({
+      commitContentState((prev) => ({
         ...prev,
         team: prev.team.map((member) => (member.id === id ? { ...member, ...patch } : member)),
         activityLogs: [
@@ -440,14 +520,14 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
         ],
       }));
     },
-    [commitState],
+    [commitContentState],
   );
 
   // Skill Groups CRUD
   const addSkillGroup = useCallback(
     (group: Omit<SkillGroup, 'id'>): SkillGroup => {
       const created: SkillGroup = { ...group, id: createId('sg') };
-      commitState((prev) => ({
+      commitContentState((prev) => ({
         ...prev,
         skillGroups: [...prev.skillGroups, created],
         activityLogs: [
@@ -457,12 +537,12 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
       }));
       return created;
     },
-    [commitState],
+    [commitContentState],
   );
 
   const updateSkillGroup = useCallback(
     (id: string, patch: Partial<SkillGroup>) => {
-      commitState((prev) => ({
+      commitContentState((prev) => ({
         ...prev,
         skillGroups: prev.skillGroups.map((group) => (group.id === id ? { ...group, ...patch } : group)),
         activityLogs: [
@@ -471,12 +551,12 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
         ],
       }));
     },
-    [commitState],
+    [commitContentState],
   );
 
   const deleteSkillGroup = useCallback(
     (id: string) => {
-      commitState((prev) => ({
+      commitContentState((prev) => ({
         ...prev,
         skillGroups: prev.skillGroups.filter((group) => group.id !== id),
         activityLogs: [
@@ -485,13 +565,13 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
         ],
       }));
     },
-    [commitState],
+    [commitContentState],
   );
 
   // Settings
   const updateSettings = useCallback(
     (patch: Partial<SiteSettings>) => {
-      commitState((prev) => ({
+      commitContentState((prev) => ({
         ...prev,
         settings: { ...prev.settings, ...patch },
         activityLogs: [
@@ -500,7 +580,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
         ],
       }));
     },
-    [commitState],
+    [commitContentState],
   );
 
   // Contact submission with API + localStorage fallback
@@ -580,6 +660,44 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
     [commitState],
   );
 
+  const fetchAdminMessages = useCallback(async () => {
+    const token = getAdminToken();
+    if (!token) return;
+    try {
+      const res = await fetch('/api/admin/messages', {
+        method: 'GET',
+        headers: {
+          Accept: 'application/json',
+          'X-Admin-Token': token,
+        },
+      });
+      if (!res.ok) return;
+      const body = (await res.json().catch(() => null)) as {
+        messages?: Array<Record<string, unknown>>;
+      } | null;
+      if (body && Array.isArray(body.messages)) {
+        const normalized: ContactMessage[] = body.messages.map((m) => ({
+          id: String(m.id ?? ''),
+          name: String(m.name ?? ''),
+          email: String(m.email ?? ''),
+          subject: m.subject ? String(m.subject) : 'General Inquiry',
+          message: String(m.message ?? ''),
+          locale: m.locale === 'id' ? 'id' : 'en',
+          status: (m.status as ContactMessageStatus) || 'new',
+          internalNote: typeof m.internalNote === 'string' ? m.internalNote : undefined,
+          createdAt: m.createdAt ? String(m.createdAt) : new Date().toISOString(),
+        }));
+        setApiConnected(true);
+        commitState((prev) => ({
+          ...prev,
+          messages: normalized,
+        }));
+      }
+    } catch {
+      // Graceful offline/preview fallback
+    }
+  }, [commitState]);
+
   const updateMessageStatus = useCallback(
     (id: string, status: ContactMessageStatus) => {
       commitState((prev) => ({
@@ -590,6 +708,21 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
           ...prev.activityLogs,
         ],
       }));
+
+      const token = getAdminToken();
+      if (token) {
+        void fetch(`/api/admin/messages/${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            'X-Admin-Token': token,
+          },
+          body: JSON.stringify({ status }),
+        }).catch(() => {
+          // Graceful offline/preview fallback
+        });
+      }
     },
     [commitState],
   );
@@ -600,6 +733,21 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
         ...prev,
         messages: prev.messages.map((msg) => (msg.id === id ? { ...msg, internalNote } : msg)),
       }));
+
+      const token = getAdminToken();
+      if (token) {
+        void fetch(`/api/admin/messages/${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            'X-Admin-Token': token,
+          },
+          body: JSON.stringify({ internalNote }),
+        }).catch(() => {
+          // Graceful offline/preview fallback
+        });
+      }
     },
     [commitState],
   );
@@ -621,7 +769,8 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
   const resetToSeed = useCallback(() => {
     writeStoredState(seedData);
     setState(seedData);
-  }, []);
+    scheduleContentSync(seedData);
+  }, [scheduleContentSync]);
 
   const dict = useMemo(() => getDictionary(locale), [locale]);
 
@@ -652,6 +801,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
       updateSkillGroup,
       deleteSkillGroup,
       updateSettings,
+      fetchAdminMessages,
       submitContact,
       updateMessageStatus,
       updateMessageNote,
@@ -683,6 +833,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
       updateSkillGroup,
       deleteSkillGroup,
       updateSettings,
+      fetchAdminMessages,
       submitContact,
       updateMessageStatus,
       updateMessageNote,

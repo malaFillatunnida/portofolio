@@ -1,13 +1,14 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import type { FC } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'motion/react';
 import { ArrowUpRight, Clock } from 'lucide-react';
 import { usePortfolioStore } from '../../data/store';
+import { usePinnedSection } from '../../motion/usePinnedSection';
 import { GlassPanel } from '../ui/GlassPanel';
 import { SectionHeading } from '../ui/SectionHeading';
 
 export const ArticlesSection: FC = () => {
+  const sectionRef = useRef<HTMLElement>(null);
   const { locale, data } = usePortfolioStore();
   const isId = locale === 'id';
 
@@ -16,19 +17,22 @@ export const ArticlesSection: FC = () => {
     return raw.filter((item) => item.status === 'published');
   }, [data?.articles]);
 
+  const displayedArticles = publishedArticles.slice(0, 3);
+  usePinnedSection(sectionRef, { end: '+=55%', deps: [displayedArticles.length] });
+
   if (publishedArticles.length === 0) {
     return null;
   }
 
-  const displayedArticles = publishedArticles.slice(0, 3);
-
   return (
     <section
       id="articles"
-      className="relative z-10 py-24 md:py-36 scroll-mt-24"
+      ref={sectionRef}
+      className="relative z-10 py-20 md:py-28 scroll-mt-24"
     >
       <div className="mx-auto w-[min(100%-32px,1320px)]">
-        <SectionHeading
+        <div className="pin-header">
+          <SectionHeading
           eyebrow={isId ? 'Catatan & Wawasan' : 'Notes & Insights'}
           title={isId ? 'Ide yang layak dibagikan.' : 'Ideas worth sharing.'}
           accentWord={isId ? 'dibagikan.' : 'sharing.'}
@@ -47,8 +51,9 @@ export const ArticlesSection: FC = () => {
             </Link>
           }
         />
+        </div>
 
-        <div className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {displayedArticles.map((article, idx) => {
             const slug = article.slug?.[locale] || article.slug?.en || article.id || `article-${idx + 1}`;
             const title = article.title?.[locale] || article.title?.en || 'Untitled';
@@ -63,17 +68,7 @@ export const ArticlesSection: FC = () => {
             const date = article.publishedAt || '';
 
             return (
-              <motion.div
-                key={slug}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{
-                  duration: 0.5,
-                  delay: idx * 0.08,
-                  ease: [0.22, 1, 0.36, 1],
-                }}
-              >
+              <div key={slug} className="pin-card">
                 <Link to={`/articles/${slug}`} className="group block h-full">
                   <GlassPanel
                     hoverable
@@ -92,7 +87,7 @@ export const ArticlesSection: FC = () => {
                         </div>
                       )}
 
-                      <div className="flex items-center justify-between gap-2 text-xs text-[#737989]">
+                      <div className="flex items-center justify-between gap-2 text-xs text-[#9CA3AF]">
                         <span className="rounded-full border border-[rgba(137,117,255,0.28)] bg-[rgba(137,117,255,0.12)] px-2.5 py-0.5 text-[11px] font-medium text-[#A99BFF]">
                           {category}
                         </span>
@@ -104,13 +99,13 @@ export const ArticlesSection: FC = () => {
                       </h3>
 
                       {excerpt && (
-                        <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-[#A5A9B7]">
+                        <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-[#A1A8B8]">
                           {excerpt}
                         </p>
                       )}
                     </div>
 
-                    <div className="flex items-center justify-between border-t border-[rgba(235,239,255,0.08)] pt-3.5 text-xs text-[#737989]">
+                    <div className="flex items-center justify-between border-t border-[rgba(235,239,255,0.08)] pt-3.5 text-xs text-[#9CA3AF]">
                       <span className="inline-flex items-center gap-1.5">
                         <Clock className="h-3.5 w-3.5" />
                         <span>{readTime}</span>
@@ -122,7 +117,7 @@ export const ArticlesSection: FC = () => {
                     </div>
                   </GlassPanel>
                 </Link>
-              </motion.div>
+              </div>
             );
           })}
         </div>

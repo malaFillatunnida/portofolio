@@ -1,9 +1,8 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import confetti from 'canvas-confetti';
 import {
   Mail,
-  Phone,
   MapPin,
   Clock,
   Send,
@@ -14,6 +13,7 @@ import {
   Globe,
 } from 'lucide-react';
 import { usePortfolioStore } from '../../data/store';
+import { usePinnedSection } from '../../motion/usePinnedSection';
 import { pickLocale } from '../../lib/localize';
 
 interface FormErrors {
@@ -24,8 +24,10 @@ interface FormErrors {
 }
 
 export const ContactSection: React.FC = () => {
+  const sectionRef = useRef<HTMLElement>(null);
   const { data, locale, submitContact } = usePortfolioStore();
   const settings = data.settings;
+  usePinnedSection(sectionRef, { end: '+=55%' });
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -182,23 +184,19 @@ export const ContactSection: React.FC = () => {
     }
   };
 
+  const resolvedEmail =
+    !settings.email || settings.email === 'hello@fillscode.dev'
+      ? 'hello@fillscode.tech'
+      : settings.email;
+
   const contactCards = [
-    settings.email
+    resolvedEmail
       ? {
           key: 'email',
           icon: <Mail className="h-5 w-5 text-[#A99BFF]" />,
           label: copy.emailLabel,
-          value: settings.email,
-          href: `mailto:${settings.email}`,
-        }
-      : null,
-    settings.phone
-      ? {
-          key: 'phone',
-          icon: <Phone className="h-5 w-5 text-[#668BFF]" />,
-          label: copy.phoneLabel,
-          value: settings.phone,
-          href: `tel:${settings.phone.replace(/[^\d+]/g, '')}`,
+          value: resolvedEmail,
+          href: `mailto:${resolvedEmail}`,
         }
       : null,
     pickLocale(settings.location, locale)
@@ -234,8 +232,9 @@ export const ContactSection: React.FC = () => {
   return (
     <section
       id="contact"
+      ref={sectionRef}
       aria-labelledby="contact-heading"
-      className="relative py-24 sm:py-32 lg:py-40 overflow-hidden"
+      className="relative py-20 sm:py-24 lg:py-28 scroll-mt-24 overflow-hidden"
     >
       {/* Ambient violet-blue glow */}
       <div
@@ -249,13 +248,7 @@ export const ContactSection: React.FC = () => {
       <div className="relative mx-auto max-w-[1320px] px-5 sm:px-8 lg:px-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-12 items-start">
           {/* Left Column: Info + Contact Cards + Socials */}
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-80px' }}
-            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:col-span-5 space-y-8"
-          >
+          <div className="pin-header lg:col-span-5 space-y-8">
             <div>
               <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-4 py-1.5 text-xs font-medium uppercase tracking-[0.14em] text-[#A99BFF] mb-5">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#8975FF]" />
@@ -286,7 +279,7 @@ export const ContactSection: React.FC = () => {
                       <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/[0.05] border border-white/10 mb-3.5">
                         {card.icon}
                       </div>
-                      <div className="text-xs uppercase tracking-[0.12em] text-[#737989]">
+                      <div className="text-xs uppercase tracking-[0.12em] text-[#9CA3AF]">
                         {card.label}
                       </div>
                       <div className="mt-1 text-sm font-medium text-[#F4F5FA] break-words">
@@ -313,7 +306,7 @@ export const ContactSection: React.FC = () => {
             {/* Follow Me Socials + Availability Pulse */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 rounded-[22px] border border-white/10 bg-white/[0.02] p-5">
               <div>
-                <div className="text-xs uppercase tracking-[0.12em] text-[#737989] mb-2.5">
+                <div className="text-xs uppercase tracking-[0.12em] text-[#9CA3AF] mb-2.5">
                   {copy.followMe}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -323,7 +316,7 @@ export const ContactSection: React.FC = () => {
                       href={soc.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-[#A5A9B7] transition-all hover:border-[#8975FF]/50 hover:text-[#F4F5FA]"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-[#A1A8B8] transition-all hover:border-[#8975FF]/50 hover:text-[#F4F5FA]"
                     >
                       <Globe className="h-3.5 w-3.5 text-[#8975FF]" />
                       <span>{soc.label}</span>
@@ -340,23 +333,17 @@ export const ContactSection: React.FC = () => {
                   )}
                   <span
                     className={`relative inline-flex rounded-full h-2.5 w-2.5 ${
-                      settings.availabilityStatus ? 'bg-[#55D6A3]' : 'bg-[#737989]'
+                      settings.availabilityStatus ? 'bg-[#55D6A3]' : 'bg-[#9CA3AF]'
                     }`}
                   />
                 </span>
                 <span>{availabilityText}</span>
               </div>
             </div>
-          </motion.div>
+          </div>
 
           {/* Right Column: Glass Form Panel */}
-          <motion.div
-            initial={{ opacity: 0, y: 28 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-80px' }}
-            transition={{ duration: 0.65, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:col-span-7"
-          >
+          <div className="pin-card lg:col-span-7">
             <div className="relative rounded-[30px] glass-panel p-6 sm:p-10 shadow-[0_24px_80px_rgba(0,0,0,0.45)] border border-white/15">
               <div
                 className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent"
@@ -569,7 +556,7 @@ export const ContactSection: React.FC = () => {
                 )}
               </AnimatePresence>
             </div>
-          </motion.div>
+          </div>
         </div>
       </div>
     </section>

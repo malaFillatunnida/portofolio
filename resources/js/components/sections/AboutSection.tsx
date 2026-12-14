@@ -1,85 +1,75 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import type { FC } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'motion/react';
+import { usePinnedSection } from '../../motion/usePinnedSection';
 import {
   Award,
   ArrowUpRight,
   Code2,
   Compass,
+  Cpu,
   Gauge,
+  Globe,
+  Layers,
   Layout,
+  Palette,
   Sparkles,
+  Terminal,
+  type LucideIcon,
 } from 'lucide-react';
 import { usePortfolioStore } from '../../data/store';
+import { pickLocale } from '../../lib/localize';
 import { GlassPanel } from '../ui/GlassPanel';
 import { SectionHeading } from '../ui/SectionHeading';
 
+const SKILL_ICON_MAP: Record<string, LucideIcon> = {
+  Code2,
+  Layout,
+  Palette,
+  Sparkles,
+  Gauge,
+  Compass,
+  Cpu,
+  Layers,
+  Terminal,
+  Globe,
+};
+
 export const AboutSection: FC = () => {
+  const sectionRef = useRef<HTMLElement>(null);
   const { locale, data } = usePortfolioStore();
   const isId = locale === 'id';
+  usePinnedSection(sectionRef, { end: '+=55%' });
 
-  const capabilities = useMemo(
-    () => [
-      {
-        id: 'frontend',
-        icon: Code2,
-        title: isId ? 'Pengembangan Frontend' : 'Frontend Development',
-        description: isId
-          ? 'Arsitektur React & TypeScript yang bersih, modular, dan mudah dirawat.'
-          : 'Clean, modular React & TypeScript architecture built for long-term scale.',
-        span: 'sm:col-span-2',
-      },
-      {
-        id: 'uiux',
-        icon: Layout,
-        title: isId ? 'Desain UI / UX' : 'UI / UX & Interface Design',
-        description: isId
-          ? 'Sistem visual konsisten dengan hierarki tipografi dan interaksi yang jelas.'
-          : 'Cohesive visual systems with crisp typography and intentional user flows.',
-        span: '',
-      },
-      {
-        id: 'creative',
-        icon: Sparkles,
-        title: isId ? 'Creative Development' : 'Creative Development',
-        description: isId
-          ? 'Koreografi GSAP & Motion yang halus tanpa mengorbankan performa.'
-          : 'Expressive GSAP & Motion choreography tuned for smooth responsiveness.',
-        span: '',
-      },
-      {
-        id: 'performance',
-        icon: Gauge,
-        title: isId ? 'Performa & Aksesibilitas' : 'Performance & Accessibility',
-        description: isId
-          ? 'Semantik HTML, navigasi keyboard, dan optimasi aset lintas perangkat.'
-          : 'Semantic markup, keyboard support, and fast loading across devices.',
-        span: '',
-      },
-      {
-        id: 'product',
-        icon: Compass,
-        title: isId ? 'Product Thinking' : 'Product Thinking',
-        description: isId
-          ? 'Menjembatani kebutuhan bisnis dan pengalaman pengguna menjadi produk nyata.'
-          : 'Turning product goals and user needs into focused, shippable experiences.',
-        span: '',
-      },
-    ],
-    [isId]
-  );
+  const capabilities = useMemo(() => {
+    const groups = [...(data?.skillGroups ?? [])].sort(
+      (a, b) => (a.order ?? 0) - (b.order ?? 0)
+    );
+    const isOdd = groups.length % 2 === 1;
+    return groups.map((group, idx) => ({
+      id: group.id,
+      icon: SKILL_ICON_MAP[group.icon] ?? Code2,
+      title: pickLocale(group.title, locale),
+      description: pickLocale(group.description, locale),
+      skills: (group.skills ?? []).map((s) => s.name).filter(Boolean),
+      span: isOdd && idx === 0 ? 'sm:col-span-2' : '',
+    }));
+  }, [data?.skillGroups, locale]);
 
-  const techStack = [
-    'React',
-    'TypeScript',
-    'Next.js',
-    'Tailwind CSS',
-    'GSAP',
-    'Motion',
-    'Node.js',
-    'Figma',
-  ];
+  const techStack = useMemo(() => {
+    const seen = new Set<string>();
+    const items: string[] = [];
+    for (const group of data?.skillGroups ?? []) {
+      for (const skill of group.skills ?? []) {
+        const name = skill.name?.trim();
+        if (name && !seen.has(name)) {
+          seen.add(name);
+          items.push(name);
+        }
+      }
+    }
+    return items;
+  }, [data?.skillGroups]);
 
   const valueLabels = isId
     ? ['Design-minded', 'Detail-focused', 'Always learning']
@@ -94,30 +84,27 @@ export const AboutSection: FC = () => {
   return (
     <section
       id="about"
-      className="relative z-10 py-24 md:py-36 scroll-mt-24"
+      ref={sectionRef}
+      className="relative z-10 py-20 md:py-28 scroll-mt-24"
     >
       <div className="mx-auto w-[min(100%-32px,1320px)]">
-        <SectionHeading
-          eyebrow={isId ? 'Tentang Apa yang Saya Kerjakan' : 'A little about what I do'}
-          title={
-            isId
-              ? 'Mengubah ide menjadi pengalaman digital.'
-              : 'Turning ideas into digital experiences.'
-          }
-          accentWord={isId ? 'pengalaman digital.' : 'digital experiences.'}
-        />
+        <div className="pin-header">
+          <SectionHeading
+            eyebrow={isId ? 'Tentang Apa yang Saya Kerjakan' : 'A little about what I do'}
+            title={
+              isId
+                ? 'Mengubah ide menjadi pengalaman digital.'
+                : 'Turning ideas into digital experiences.'
+            }
+            accentWord={isId ? 'pengalaman digital.' : 'digital experiences.'}
+          />
+        </div>
 
         {/* Split Layout: Left Narrative + Right Capabilities Bento */}
-        <div className="mt-14 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12 items-start">
+        <div className="mt-12 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12 items-start">
           {/* Left Column */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.25 }}
-            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:col-span-5 flex flex-col gap-7"
-          >
-            <div className="space-y-4 text-base sm:text-[17px] leading-[1.7] text-[#A5A9B7]">
+          <div className="pin-card lg:col-span-5 flex flex-col gap-7">
+            <div className="space-y-4 text-base sm:text-[17px] leading-[1.7] text-[#A1A8B8]">
               <p>
                 {isId
                   ? 'Di Fills Code, setiap antarmuka dimulai dari pemahaman masalah yang nyata—lalu diterjemahkan menjadi sistem desain yang rapi dan kode frontend yang cepat.'
@@ -145,38 +132,30 @@ export const AboutSection: FC = () => {
 
             {/* Tech stack chips */}
             <div>
-              <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#737989]">
+              <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#9CA3AF]">
                 {isId ? 'Teknologi Utama' : 'Core Stack'}
               </p>
               <div className="flex flex-wrap gap-2">
                 {techStack.map((tech) => (
                   <span
                     key={tech}
-                    className="rounded-xl border border-[rgba(235,239,255,0.12)] bg-[rgba(20,22,31,0.58)] px-3 py-1.5 text-xs font-medium text-[#A5A9B7] transition-colors hover:border-[rgba(137,117,255,0.38)] hover:text-[#F4F5FA]"
+                    className="rounded-xl border border-[rgba(235,239,255,0.12)] bg-[rgba(20,22,31,0.58)] px-3 py-1.5 text-xs font-medium text-[#A1A8B8] transition-colors hover:border-[rgba(137,117,255,0.38)] hover:text-[#F4F5FA]"
                   >
                     {tech}
                   </span>
                 ))}
               </div>
             </div>
-          </motion.div>
+          </div>
 
           {/* Right Column: Capabilities Bento Grid */}
           <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
             {capabilities.map((cap, idx) => {
               const Icon = cap.icon;
               return (
-                <motion.div
+                <div
                   key={cap.id}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.2 }}
-                  transition={{
-                    duration: 0.5,
-                    delay: idx * 0.06,
-                    ease: [0.22, 1, 0.36, 1],
-                  }}
-                  className={cap.span}
+                  className={`pin-card ${cap.span}`}
                 >
                   <GlassPanel
                     hoverable
@@ -186,7 +165,7 @@ export const AboutSection: FC = () => {
                       <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[rgba(235,239,255,0.14)] bg-gradient-to-br from-[#8975FF]/20 via-[#668BFF]/10 to-transparent text-[#A99BFF] transition-transform duration-300 group-hover:scale-105">
                         <Icon className="h-5 w-5" />
                       </span>
-                      <span className="font-mono text-[11px] text-[#737989]">
+                      <span className="font-mono text-[11px] text-[#9CA3AF]">
                         0{idx + 1}
                       </span>
                     </div>
@@ -195,25 +174,31 @@ export const AboutSection: FC = () => {
                       <h3 className="text-lg font-semibold tracking-tight text-[#F4F5FA]">
                         {cap.title}
                       </h3>
-                      <p className="mt-2 text-sm leading-relaxed text-[#A5A9B7]">
+                      <p className="mt-2 text-sm leading-relaxed text-[#A1A8B8]">
                         {cap.description}
                       </p>
+                      {cap.skills.length > 0 && (
+                        <div className="mt-4 flex flex-wrap gap-1.5">
+                          {cap.skills.map((skill) => (
+                            <span
+                              key={skill}
+                              className="rounded-lg border border-[rgba(235,239,255,0.1)] bg-[rgba(255,255,255,0.03)] px-2.5 py-0.5 text-[11px] font-medium text-[#A1A8B8]"
+                            >
+                              {skill}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   </GlassPanel>
-                </motion.div>
+                </div>
               );
             })}
           </div>
         </div>
 
         {/* Featured Certificates Strip linking to /certificates */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-          className="mt-14"
-        >
+        <div className="pin-card mt-12">
           <GlassPanel
             variant="subtle"
             className="px-6 py-6 sm:px-8 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between"
@@ -249,7 +234,7 @@ export const AboutSection: FC = () => {
               <ArrowUpRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </Link>
           </GlassPanel>
-        </motion.div>
+        </div>
       </div>
     </section>
   );

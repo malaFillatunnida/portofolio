@@ -76,27 +76,51 @@ fn default_locale() -> String {
     "en".to_string()
 }
 
-fn admin_token() -> String {
+fn is_production() -> bool {
+    std::env::var("APP_ENV")
+        .map(|v| v.trim().eq_ignore_ascii_case("production"))
+        .unwrap_or(false)
+}
+
+fn admin_token() -> Option<String> {
     std::env::var("ADMIN_TOKEN")
         .ok()
         .map(|v| v.trim().to_string())
         .filter(|v| !v.is_empty())
-        .unwrap_or_else(|| DEFAULT_DEV_ADMIN_TOKEN.to_string())
+        .or_else(|| {
+            if is_production() {
+                None
+            } else {
+                Some(DEFAULT_DEV_ADMIN_TOKEN.to_string())
+            }
+        })
 }
 
-fn admin_email() -> String {
+fn admin_email() -> Option<String> {
     std::env::var("ADMIN_EMAIL")
         .ok()
         .map(|v| v.trim().to_string())
         .filter(|v| !v.is_empty())
-        .unwrap_or_else(|| DEFAULT_DEV_ADMIN_EMAIL.to_string())
+        .or_else(|| {
+            if is_production() {
+                None
+            } else {
+                Some(DEFAULT_DEV_ADMIN_EMAIL.to_string())
+            }
+        })
 }
 
-fn admin_password() -> String {
+fn admin_password() -> Option<String> {
     std::env::var("ADMIN_PASSWORD")
         .ok()
         .filter(|v| !v.is_empty())
-        .unwrap_or_else(|| DEFAULT_DEV_ADMIN_PASSWORD.to_string())
+        .or_else(|| {
+            if is_production() {
+                None
+            } else {
+                Some(DEFAULT_DEV_ADMIN_PASSWORD.to_string())
+            }
+        })
 }
 
 fn admin_sessions() -> &'static Mutex<HashMap<String, AdminUser>> {
@@ -307,12 +331,14 @@ fn authorize_admin(headers: &HeaderMap) -> Result<AdminUser, Response> {
             .into_response());
     };
 
-    if provided == admin_token() {
-        return Ok(AdminUser {
-            email: admin_email(),
-            name: "Fills Code Admin".to_string(),
-            role: "admin".to_string(),
-        });
+    if let Some(expected_token) = admin_token() {
+        if provided == expected_token {
+            return Ok(AdminUser {
+                email: admin_email().unwrap_or_else(|| "admin@fillscode.tech".to_string()),
+                name: "Fills Code Admin".to_string(),
+                role: "admin".to_string(),
+            });
+        }
     }
 
     if let Ok(sessions) = admin_sessions().lock() {
@@ -803,8 +829,16 @@ pub async fn admin_login(headers: HeaderMap, Json(body): Json<AdminLoginRequest>
         return validation_error("password", "Password is required.");
     }
 
-    let expected_email = admin_email();
-    let expected_password = admin_password();
+    let (Some(expected_email), Some(expected_password)) = (admin_email(), admin_password()) else {
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(json!({
+                "message": "Admin authentication is not configured on the server.",
+                "error": "Admin authentication is not configured on the server."
+            })),
+        )
+            .into_response();
+    };
 
     if !email.eq_ignore_ascii_case(&expected_email) || body.password != expected_password {
         return (

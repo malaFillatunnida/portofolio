@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { PortfolioProvider } from '../data/store';
 import { MotionProvider } from '../motion/MotionProvider';
@@ -8,7 +8,10 @@ import { ProjectDetailPage } from './ProjectDetailPage';
 import { ArticlesPage } from './ArticlesPage';
 import { ArticleDetailPage } from './ArticleDetailPage';
 import { CertificatesPage } from './CertificatesPage';
-import { AdminPage } from './AdminPage';
+
+const AdminPage = lazy(() =>
+  import('./AdminPage').then((module) => ({ default: module.AdminPage })),
+);
 
 export const PortfolioApp: React.FC = () => {
   return (
@@ -28,7 +31,14 @@ export const PortfolioApp: React.FC = () => {
               <Route path="/:locale/articles/:slug" element={<ArticleDetailPage />} />
               <Route path="/certificates" element={<CertificatesPage />} />
               <Route path="/:locale/certificates" element={<CertificatesPage />} />
-              <Route path="/admin" element={<AdminPage />} />
+              <Route
+                path="/admin"
+                element={
+                  <Suspense fallback={<div className="min-h-screen bg-[#08090D]" />}>
+                    <AdminPage />
+                  </Suspense>
+                }
+              />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </BrowserRouter>

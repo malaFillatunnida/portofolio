@@ -127,13 +127,13 @@ export const SiteFooter: FC = () => {
           <div className="md:col-span-5">
             <div className="flex items-center gap-2.5 mb-4">
               <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[rgba(235,239,255,0.2)] bg-gradient-to-br from-[#8975FF]/30 via-[#668BFF]/20 to-transparent text-xs font-bold tracking-wider text-[#F4F5FA]">
-                FW
+                FC
               </span>
               <span className="text-lg font-semibold tracking-tight text-[#F4F5FA]">
                 fills code
               </span>
             </div>
-            <p className="max-w-sm text-sm leading-relaxed text-[#A5A9B7]">
+            <p className="max-w-sm text-sm leading-relaxed text-[#A1A8B8]">
               {currentLocale === 'id'
                 ? 'Merancang dan membangun pengalaman web modern dengan kode yang bersih, desain terarah, dan interaksi bermakna.'
                 : 'Crafting modern web experiences with clean code, thoughtful design, and creative ideas.'}
@@ -142,7 +142,7 @@ export const SiteFooter: FC = () => {
 
           {/* Navigation links */}
           <div className="md:col-span-3">
-            <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#737989] mb-4">
+            <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#9CA3AF] mb-4">
               {currentLocale === 'id' ? 'Navigasi' : 'Navigation'}
             </h3>
             <ul className="flex flex-col gap-2.5">
@@ -151,7 +151,7 @@ export const SiteFooter: FC = () => {
                   <button
                     type="button"
                     onClick={() => scrollToSection(link.id)}
-                    className="text-sm text-[#A5A9B7] transition-colors hover:text-[#F4F5FA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8975FF]"
+                    className="text-sm text-[#A1A8B8] transition-colors hover:text-[#F4F5FA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8975FF]"
                   >
                     {link.label}
                   </button>
@@ -162,7 +162,7 @@ export const SiteFooter: FC = () => {
 
           {/* Active socials */}
           <div className="md:col-span-4">
-            <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#737989] mb-4">
+            <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#9CA3AF] mb-4">
               {currentLocale === 'id' ? 'Terhubung' : 'Connect'}
             </h3>
             {activeSocials.length > 0 ? (
@@ -176,7 +176,7 @@ export const SiteFooter: FC = () => {
                         href={url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(235,239,255,0.12)] bg-[rgba(20,22,31,0.55)] px-3.5 py-1.5 text-xs font-medium text-[#A5A9B7] transition-all hover:border-[rgba(137,117,255,0.4)] hover:text-[#F4F5FA]"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(235,239,255,0.12)] bg-[rgba(20,22,31,0.55)] px-3.5 py-1.5 text-xs font-medium text-[#A1A8B8] transition-all hover:border-[rgba(137,117,255,0.4)] hover:text-[#F4F5FA]"
                       >
                         <span>{label}</span>
                         <ArrowUpRight className="h-3 w-3 opacity-60" />
@@ -186,7 +186,7 @@ export const SiteFooter: FC = () => {
                 })}
               </ul>
             ) : (
-              <p className="text-xs text-[#737989]">
+              <p className="text-xs text-[#9CA3AF]">
                 {currentLocale === 'id'
                   ? 'Tersedia untuk kolaborasi dan proyek baru.'
                   : 'Open for collaborations and new digital projects.'}
@@ -196,7 +196,7 @@ export const SiteFooter: FC = () => {
         </div>
 
         {/* 3. Legal / Meta Row */}
-        <div className="pt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between text-xs text-[#737989]">
+        <div className="pt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between text-xs text-[#9CA3AF]">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <span>© {currentYear} Fills Code. All rights reserved.</span>
             <span className="hidden sm:inline text-[rgba(235,239,255,0.2)]">•</span>

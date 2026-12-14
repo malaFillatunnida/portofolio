@@ -2,6 +2,7 @@ import { useMemo, useRef } from 'react';
 import type { FC } from 'react';
 import { useNavigate } from 'react-router-dom';
 import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
 import {
   ArrowDown,
@@ -14,7 +15,7 @@ import { usePortfolioStore } from '../../data/store';
 import { motionTokens } from '../../motion/animationTokens';
 import { GlassPanel } from '../ui/GlassPanel';
 
-gsap.registerPlugin(useGSAP);
+gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 const FALLBACK_THUMBS = [
   {
@@ -103,6 +104,44 @@ export const HeroSection: FC = () => {
           },
           '-=0.45'
         );
+
+      // Hero-only scroll parallax
+      const mm = gsap.matchMedia();
+      mm.add('(min-width: 768px) and (prefers-reduced-motion: no-preference)', () => {
+        gsap.to('.hero-portrait-frame', {
+          y: -32,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: heroRef.current,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: true,
+          },
+        });
+        gsap.to('.hero-orbit-ring', {
+          y: -18,
+          rotation: 16,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: heroRef.current,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: true,
+          },
+        });
+        gsap.to('.hero-float-card', {
+          y: -44,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: heroRef.current,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: true,
+          },
+        });
+      });
+
+      return () => mm.revert();
     },
     { scope: heroRef }
   );
@@ -117,7 +156,7 @@ export const HeroSection: FC = () => {
     <section
       id="home"
       ref={heroRef}
-      className="relative z-10 min-h-[min(100svh,940px)] pt-28 pb-12 md:pt-36 md:pb-16 flex flex-col justify-between"
+      className="relative z-10 min-h-[min(100svh,940px)] overflow-x-clip pt-28 pb-12 md:pt-36 md:pb-16 flex flex-col justify-between"
     >
       <div className="mx-auto w-[min(100%-32px,1320px)] flex-1 flex flex-col justify-center">
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-8">
@@ -142,7 +181,7 @@ export const HeroSection: FC = () => {
             </div>
 
             {/* Display H1 */}
-            <h1 className="hero-stagger text-[clamp(3.3rem,7.2vw,6.4rem)] font-bold leading-[0.94] tracking-[-0.045em] text-[#F4F5FA]">
+            <h1 className="hero-stagger text-[clamp(2.85rem,7.2vw,6.4rem)] font-bold leading-[0.98] sm:leading-[0.94] tracking-[-0.02em] sm:tracking-[-0.04em] text-[#F4F5FA]">
               fills code
             </h1>
 
@@ -158,7 +197,7 @@ export const HeroSection: FC = () => {
             </p>
 
             {/* Supporting copy */}
-            <p className="hero-stagger mt-5 max-w-lg text-base sm:text-[17px] leading-[1.65] text-[#A5A9B7]">
+            <p className="hero-stagger mt-5 max-w-lg text-base sm:text-[17px] leading-[1.65] text-[#A1A8B8]">
               {isId
                 ? 'Merancang pengalaman web modern dengan kode yang bersih, desain yang matang, dan ide-ide kreatif.'
                 : 'Crafting modern web experiences with clean code, thoughtful design, and creative ideas.'}
@@ -248,7 +287,7 @@ export const HeroSection: FC = () => {
               <svg
                 aria-hidden="true"
                 viewBox="0 0 500 500"
-                className="pointer-events-none absolute inset-0 h-full w-full opacity-75"
+                className="hero-orbit-ring pointer-events-none absolute inset-0 h-full w-full max-w-full opacity-75"
                 fill="none"
               >
                 <circle
@@ -294,7 +333,14 @@ export const HeroSection: FC = () => {
               {/* Portrait image container */}
               <div className="relative z-10 h-[86%] w-[82%] overflow-hidden rounded-[28px] border border-[rgba(235,239,255,0.16)] bg-gradient-to-b from-[rgba(25,28,39,0.5)] to-[rgba(8,9,13,0.85)] shadow-[0_28px_80px_rgba(0,0,0,0.6)]">
                 <img
-                  src="/assets/image/hero.png"
+                  src="/assets/image/hero.webp"
+                  onError={(e) => {
+                    const img = e.currentTarget;
+                    if (!img.dataset.fallback) {
+                      img.dataset.fallback = '1';
+                      img.src = '/assets/image/hero.png';
+                    }
+                  }}
                   alt="Fills Code mascot portrait"
                   className="h-full w-full object-cover object-top"
                   loading="eager"
@@ -369,7 +415,7 @@ export const HeroSection: FC = () => {
                       navigate(`/projects/${popularProject.slug}`);
                     }
                   }}
-                  className="hero-float-card hidden md:flex items-center gap-3 p-2.5 pr-4 w-[240px] cursor-pointer md:absolute md:bottom-8 md:-right-3 lg:-right-6 z-20"
+                  className="hero-float-card hidden md:flex items-center gap-3 p-2.5 pr-4 w-auto min-w-[252px] max-w-[300px] cursor-pointer md:absolute md:bottom-8 md:-right-3 lg:-right-6 z-20"
                 >
                   <img
                     src={popularProject.cover}
@@ -377,14 +423,14 @@ export const HeroSection: FC = () => {
                     className="h-11 w-14 rounded-lg object-cover border border-[rgba(235,239,255,0.14)] shrink-0"
                   />
                   <div className="min-w-0 flex-1">
-                    <p className="text-[10px] font-medium uppercase tracking-wider text-[#A99BFF]">
+                    <p className="text-[10px] font-medium uppercase tracking-wider text-[#A99BFF] whitespace-nowrap">
                       {isId ? 'Proyek Populer' : 'Popular Projects'}
                     </p>
-                    <p className="truncate text-xs font-semibold text-[#F4F5FA]">
+                    <p className="text-xs font-semibold text-[#F4F5FA] leading-snug">
                       {popularProject.title}
                     </p>
                   </div>
-                  <ArrowUpRight className="h-3.5 w-3.5 text-[#A5A9B7] shrink-0" />
+                  <ArrowUpRight className="h-3.5 w-3.5 text-[#A1A8B8] shrink-0" />
                 </GlassPanel>
               )}
             </div>
@@ -427,10 +473,10 @@ export const HeroSection: FC = () => {
       </div>
 
       {/* BOTTOM BAR */}
-      <div className="hero-stagger mx-auto mt-12 w-[min(100%-32px,1320px)] pt-6 border-t border-[rgba(235,239,255,0.08)] flex flex-wrap items-center justify-between gap-4 text-xs text-[#737989]">
+      <div className="hero-stagger mx-auto mt-12 w-[min(100%-32px,1320px)] pt-6 border-t border-[rgba(235,239,255,0.08)] flex flex-wrap items-center justify-between gap-4 text-xs text-[#9CA3AF]">
         {/* Follow Me socials */}
         <div className="flex items-center gap-3">
-          <span className="uppercase tracking-[0.14em] text-[11px] text-[#737989]">
+          <span className="uppercase tracking-[0.14em] text-[11px] text-[#9CA3AF]">
             {isId ? 'Ikuti Saya' : 'Follow Me'}
           </span>
           <span className="h-px w-6 bg-[rgba(235,239,255,0.16)]" />

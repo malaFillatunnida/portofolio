@@ -14,8 +14,6 @@
         "check:fix": "vp check --fix"
     },
     "dependencies": {
-        "@fontsource-variable/anybody": "^5.3.1",
-        "@fontsource-variable/literata": "^5.3.1",
         "@gsap/react": "^2.1.2",
         "@inertiajs/react": "^3.8.0",
         "@inertiajs/vite": "^3.8.0",

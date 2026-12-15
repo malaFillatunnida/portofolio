@@ -1,259 +1,272 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FC } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { motion } from 'motion/react';
 import { Menu } from 'lucide-react';
 import { usePortfolioStore } from '../../data/store';
-import { scrollToTarget } from '../../motion/SmoothScroll';
 import { MobileNavigation } from './MobileNavigation';
 import type { NavItem } from './MobileNavigation';
 
-const SCENE_ALIASES: Record<string, string[]> = {
-    about: ['tentang', 'about'],
-    work: ['karya', 'work'],
-    skills: ['keahlian', 'skills'],
-    contact: ['kontak', 'contact'],
-};
-
-function resolveSceneElement(id: string): HTMLElement | null {
-    const aliases = SCENE_ALIASES[id] ?? [id];
-    for (const alias of aliases) {
-        const el = document.getElementById(alias);
-        if (el) return el;
-    }
-    return null;
-}
-
-function normalizeSectionId(domId: string): string {
-    for (const [key, aliases] of Object.entries(SCENE_ALIASES)) {
-        if (aliases.includes(domId)) return key;
-    }
-    return domId;
-}
-
 export const SiteNavbar: FC = () => {
-    const { locale, setLocale, data } = usePortfolioStore();
-    const location = useLocation();
-    const navigate = useNavigate();
+  const { locale, setLocale, data } = usePortfolioStore();
+  const location = useLocation();
+  const navigate = useNavigate();
 
-    const [isScrolled, setIsScrolled] = useState(false);
-    const [mobileOpen, setMobileOpen] = useState(false);
-    const [scrollActiveSection, setScrollActiveSection] = useState<string>('');
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [scrollActiveSection, setScrollActiveSection] = useState<string>('home');
 
-    const currentLocale: 'en' | 'id' = locale === 'id' ? 'id' : 'en';
+  const isHomeRoute =
+    location.pathname === '/' || location.pathname === '/en' || location.pathname === '/id';
 
-    const isHomeRoute = location.pathname === '/' || location.pathname === '/en' || location.pathname === '/id';
+  const activeSection = useMemo(() => {
+    if (!isHomeRoute) {
+      if (location.pathname.includes('/projects')) return 'work';
+      if (location.pathname.includes('/articles')) return 'articles';
+      if (location.pathname.includes('/certificates')) return 'about';
+    }
+    return scrollActiveSection;
+  }, [isHomeRoute, location.pathname, scrollActiveSection]);
 
-    const activeSection = useMemo(() => {
-        if (!isHomeRoute) {
-            if (location.pathname.includes('/projects')) return 'work';
-            if (location.pathname.includes('/certificates')) return 'about';
+  const hasPublishedArticles = useMemo(() => {
+    const list = data?.articles ?? [];
+    return list.some((item) => item.status === 'published');
+  }, [data?.articles]);
+
+  const activeSocials = useMemo(() => {
+    const list = data?.settings?.socials ?? [];
+    return list.filter((s) => Boolean(s.href));
+  }, [data?.settings?.socials]);
+
+  const navItems: NavItem[] = useMemo(() => {
+    const items: NavItem[] = [
+      { id: 'home', label: locale === 'id' ? 'Beranda' : 'Home', href: '#home' },
+      { id: 'work', label: locale === 'id' ? 'Karya' : 'Work', href: '#work' },
+    ];
+    if (hasPublishedArticles) {
+      items.push({
+        id: 'articles',
+        label: locale === 'id' ? 'Artikel' : 'Article',
+        href: '#articles',
+      });
+    }
+    items.push({
+      id: 'about',
+      label: locale === 'id' ? 'Tentang' : 'About',
+      href: '#about',
+    });
+    return items;
+  }, [hasPublishedArticles, locale]);
+
+  // Track scroll state for compact navbar
+  useEffect(() => {
+    const onScroll = () => {
+      setIsScrolled(window.scrollY > 36);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // Track active section on home route
+  useEffect(() => {
+    if (!isHomeRoute) {
+      return;
+    }
+
+    const sectionIds = ['home', 'about', 'work', 'articles', 'contact'];
+    const elements = sectionIds
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => el !== null);
+
+    if (elements.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        if (visible.length > 0) {
+          setScrollActiveSection(visible[0].target.id);
         }
-        return scrollActiveSection;
-    }, [isHomeRoute, location.pathname, scrollActiveSection]);
-
-    const activeSocials = useMemo(() => {
-        const list = data?.settings?.socials ?? [];
-        return list.filter((s) => {
-            const href = (s.href || '').toLowerCase();
-            return Boolean(href) && !href.startsWith('tel:') && !href.includes('wa.me') && !href.includes('whatsapp');
-        });
-    }, [data?.settings?.socials]);
-
-    const navItems: NavItem[] = useMemo(
-        () => [
-            { id: 'about', label: currentLocale === 'id' ? 'Tentang' : 'About', href: '#tentang' },
-            { id: 'work', label: currentLocale === 'id' ? 'Karya' : 'Work', href: '#karya' },
-            { id: 'skills', label: currentLocale === 'id' ? 'Keahlian' : 'Skills', href: '#keahlian' },
-            { id: 'contact', label: currentLocale === 'id' ? 'Kontak' : 'Contact', href: '#kontak' },
-        ],
-        [currentLocale],
+      },
+      {
+        rootMargin: '-30% 0px -50% 0px',
+        threshold: [0.1, 0.25, 0.5],
+      }
     );
 
-    useEffect(() => {
-        const onScroll = () => {
-            setIsScrolled(window.scrollY > 24);
-        };
-        onScroll();
-        window.addEventListener('scroll', onScroll, { passive: true });
-        return () => window.removeEventListener('scroll', onScroll);
-    }, []);
+    elements.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [isHomeRoute, hasPublishedArticles]);
 
-    useEffect(() => {
-        if (!isHomeRoute) return;
+  const scrollToTarget = useCallback(
+    (targetId: string) => {
+      if (!isHomeRoute) {
+        navigate(`/#${targetId}`);
+        setTimeout(() => {
+          const el = document.getElementById(targetId);
+          el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 120);
+        return;
+      }
 
-        const allIds = ['tentang', 'about', 'karya', 'work', 'keahlian', 'skills', 'kontak', 'contact'];
-        const elements = allIds.map((id) => document.getElementById(id)).filter((el): el is HTMLElement => el !== null);
+      if (targetId === 'home') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        setScrollActiveSection('home');
+        return;
+      }
 
-        if (elements.length === 0) return;
+      const el = document.getElementById(targetId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setScrollActiveSection(targetId);
+      }
+    },
+    [isHomeRoute, navigate]
+  );
 
-        const observer = new IntersectionObserver(
-            (entries) => {
-                const visible = entries
-                    .filter((entry) => entry.isIntersecting)
-                    .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-                if (visible.length > 0) {
-                    setScrollActiveSection(normalizeSectionId(visible[0].target.id));
-                }
-            },
-            {
-                rootMargin: '-25% 0px -55% 0px',
-                threshold: [0.1, 0.25, 0.5],
-            },
-        );
+  const handleNavClick = useCallback(
+    (item: NavItem) => {
+      scrollToTarget(item.id);
+    },
+    [scrollToTarget]
+  );
 
-        elements.forEach((el) => observer.observe(el));
-        return () => observer.disconnect();
-    }, [isHomeRoute]);
+  const handleContactClick = useCallback(() => {
+    scrollToTarget('contact');
+  }, [scrollToTarget]);
 
-    const navigateToSection = useCallback(
-        (targetId: string) => {
-            if (targetId === 'home') {
-                if (!isHomeRoute) {
-                    navigate('/');
-                    window.setTimeout(() => scrollToTarget(0), 120);
-                } else {
-                    scrollToTarget(0);
-                    setScrollActiveSection('');
-                }
-                return;
-            }
+  const currentLocale: 'en' | 'id' = locale === 'id' ? 'id' : 'en';
 
-            if (!isHomeRoute) {
-                navigate(`/#${targetId}`);
-                window.setTimeout(() => {
-                    const el = resolveSceneElement(targetId);
-                    if (el) scrollToTarget(el);
-                }, 120);
-                return;
-            }
+  return (
+    <>
+      <header
+        className={`fixed left-1/2 z-50 -translate-x-1/2 transition-all duration-300 ${
+          isScrolled ? 'top-3.5 md:top-4' : 'top-5 md:top-7'
+        } w-[min(100%-24px,1320px)]`}
+      >
+        <nav
+          aria-label="Primary navigation"
+          className={`flex items-center justify-between rounded-full border transition-all duration-300 ${
+            isScrolled
+              ? 'h-[60px] md:h-[66px] px-3.5 md:px-5 bg-[rgba(14,16,24,0.82)] border-[rgba(235,239,255,0.16)] shadow-[0_18px_50px_rgba(0,0,0,0.48)]'
+              : 'h-[66px] md:h-[76px] px-4 md:px-6 bg-[rgba(20,22,31,0.64)] border-[rgba(235,239,255,0.14)] shadow-[0_20px_70px_rgba(0,0,0,0.38)]'
+          } backdrop-blur-[22px]`}
+        >
+          {/* Left: Brand symbol + fills code wordmark */}
+          <button
+            type="button"
+            onClick={() => scrollToTarget('home')}
+            className="group flex items-center gap-2.5 rounded-full py-1 pr-2 text-left transition-transform duration-200 active:scale-95 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8975FF]"
+          >
+            <span className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[rgba(235,239,255,0.20)] bg-gradient-to-br from-[#8975FF]/30 via-[#668BFF]/20 to-transparent shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] transition-transform duration-200 group-hover:scale-105">
+              <img
+                src="/assets/brand/fillscode-symbol-white.svg"
+                alt="Fills Code"
+                className="h-6 w-6 object-contain"
+              />
+            </span>
+            <span className="text-[15px] md:text-base font-semibold tracking-[-0.02em] text-[#F4F5FA]">
+              fills code
+            </span>
+          </button>
 
-            const el = resolveSceneElement(targetId);
-            if (el) {
-                scrollToTarget(el);
-                setScrollActiveSection(targetId);
-            }
-        },
-        [isHomeRoute, navigate],
-    );
+          {/* Center: Desktop nav links with Motion layoutId active capsule */}
+          <div className="hidden lg:flex items-center gap-1 rounded-full border border-[rgba(235,239,255,0.08)] bg-[rgba(10,12,18,0.45)] p-1">
+            {navItems.map((item) => {
+              const isActive = activeSection === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleNavClick(item)}
+                  className={`relative rounded-full px-4 py-1.5 text-sm font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8975FF] ${
+                    isActive
+                      ? 'text-[#F4F5FA]'
+                      : 'text-[#A5A9B7] hover:text-[#F4F5FA]'
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="navbar-active-capsule"
+                      transition={{
+                        type: 'spring',
+                        stiffness: 360,
+                        damping: 30,
+                      }}
+                      className="absolute inset-0 rounded-full border border-[rgba(235,239,255,0.16)] bg-[rgba(137,117,255,0.22)] shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]"
+                    />
+                  )}
+                  <span className="relative z-10">{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
 
-    const handleNavClick = useCallback(
-        (item: NavItem) => {
-            navigateToSection(item.id);
-        },
-        [navigateToSection],
-    );
-
-    return (
-        <>
-            <header
-                className={`fixed top-0 left-0 right-0 z-40 transition-colors duration-300 ${
-                    isScrolled
-                        ? 'bg-[var(--bg)] stitch-divider [html[data-scene="contact"]_&]:stitch-divider-ink'
-                        : 'bg-transparent'
-                }`}
+          {/* Right: EN/ID toggle + Contact Me CTA + Mobile Menu trigger */}
+          <div className="flex items-center gap-2 md:gap-3">
+            {/* Language toggle */}
+            <div
+              role="group"
+              aria-label="Language selector"
+              className="hidden sm:inline-flex items-center rounded-full border border-[rgba(235,239,255,0.12)] bg-[rgba(12,14,21,0.55)] p-0.5"
             >
-                <div className="weave-grid">
-                    <nav
-                        aria-label={currentLocale === 'id' ? 'Navigasi utama' : 'Primary navigation'}
-                        className="col-start-2 col-span-full flex min-h-[72px] items-center justify-between gap-4 py-3"
-                    >
-                        {/* Left: Wordmark (fills code + symbol) */}
-                        <button
-                            type="button"
-                            onClick={() => navigateToSection('home')}
-                            className="inline-flex min-h-[44px] items-center gap-2.5 text-left text-[var(--fg)] transition-opacity duration-200 hover:opacity-85 cursor-pointer"
-                        >
-                            <img
-                                src="/assets/brand/fillscode-symbol-white.svg"
-                                alt="Fills Code"
-                                width={24}
-                                height={24}
-                                className="h-6 w-6 shrink-0 object-contain transition-[filter] duration-300 [html[data-scene='contact']_&]:brightness-0"
-                            />
-                            <span className="font-display text-lg font-bold tracking-[-0.01em] text-[var(--fg)]">
-                                fills code
-                            </span>
-                        </button>
+              {(['en', 'id'] as const).map((lang) => (
+                <button
+                  key={lang}
+                  type="button"
+                  onClick={() => setLocale(lang)}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider transition-colors ${
+                    currentLocale === lang
+                      ? 'bg-[rgba(235,239,255,0.16)] text-[#F4F5FA]'
+                      : 'text-[#9CA3AF] hover:text-[#F4F5FA]'
+                  }`}
+                >
+                  {lang}
+                </button>
+              ))}
+            </div>
 
-                        {/* Right: Desktop links + EN/ID toggle + Mobile menu trigger */}
-                        <div className="flex items-center gap-5 lg:gap-7">
-                            <ul className="hidden lg:flex items-center gap-6">
-                                {navItems.map((item) => {
-                                    const isActive = activeSection === item.id;
-                                    return (
-                                        <li key={item.id}>
-                                            <a
-                                                href={item.href}
-                                                aria-current={isActive ? 'location' : undefined}
-                                                onClick={(e) => {
-                                                    e.preventDefault();
-                                                    handleNavClick(item);
-                                                }}
-                                                className={`thread-link font-body text-[0.9375rem] font-medium text-[var(--fg)] ${
-                                                    isActive ? 'after:!scale-x-100' : ''
-                                                }`}
-                                            >
-                                                {item.label}
-                                            </a>
-                                        </li>
-                                    );
-                                })}
-                            </ul>
+            {/* Contact Me white pill CTA */}
+            <button
+              type="button"
+              onClick={handleContactClick}
+              className="hidden sm:inline-flex items-center justify-center rounded-full bg-[#F4F5FA] px-4 md:px-5 py-2 text-xs md:text-sm font-semibold text-[#08090D] shadow-[0_0_24px_rgba(137,117,255,0.18)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_0_24px_rgba(137,117,255,0.28)] active:scale-95 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8975FF]"
+            >
+              {currentLocale === 'id' ? 'Hubungi Saya' : 'Contact Me'}
+            </button>
 
-                            {/* EN/ID toggle */}
-                            <div
-                                role="group"
-                                aria-label={currentLocale === 'id' ? 'Pilihan bahasa' : 'Language selector'}
-                                className="inline-flex items-center gap-1 border border-[var(--fg-muted)]/40 rounded-[4px] p-0.5"
-                            >
-                                {(['en', 'id'] as const).map((lang) => {
-                                    const selected = currentLocale === lang;
-                                    return (
-                                        <button
-                                            key={lang}
-                                            type="button"
-                                            onClick={() => setLocale(lang)}
-                                            aria-pressed={selected}
-                                            className={`min-h-[36px] min-w-[36px] rounded-[2px] px-2 text-xs font-semibold transition-colors duration-200 cursor-pointer ${
-                                                selected
-                                                    ? 'bg-[var(--fg)] text-[var(--bg)]'
-                                                    : 'text-[var(--fg-muted)] hover:text-[var(--fg)]'
-                                            }`}
-                                        >
-                                            {lang.toUpperCase()}
-                                        </button>
-                                    );
-                                })}
-                            </div>
+            {/* Mobile compact menu button */}
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              aria-label={
+                currentLocale === 'id' ? 'Buka menu navigasi' : 'Open navigation menu'
+              }
+              aria-expanded={mobileOpen}
+              aria-controls="mobile-navigation-drawer"
+              className="flex lg:hidden h-10 w-10 items-center justify-center rounded-full border border-[rgba(235,239,255,0.16)] bg-[rgba(20,22,31,0.7)] text-[#F4F5FA] transition-all duration-200 hover:border-[rgba(137,117,255,0.45)] hover:shadow-[0_0_24px_rgba(137,117,255,0.28)] active:scale-95 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8975FF]"
+            >
+              <Menu className="h-4.5 w-4.5" />
+            </button>
+          </div>
+        </nav>
+      </header>
 
-                            {/* Mobile Menu Trigger (>= 44px touch target) */}
-                            <button
-                                type="button"
-                                onClick={() => setMobileOpen(true)}
-                                aria-label={currentLocale === 'id' ? 'Buka menu navigasi' : 'Open navigation menu'}
-                                aria-expanded={mobileOpen}
-                                aria-controls="mobile-navigation-drawer"
-                                className="inline-flex lg:hidden h-11 w-11 items-center justify-center rounded-[4px] border border-[var(--fg-muted)]/40 text-[var(--fg)] transition-colors duration-200 hover:border-[var(--fg)] cursor-pointer"
-                            >
-                                <Menu size={20} strokeWidth={1.75} aria-hidden="true" />
-                            </button>
-                        </div>
-                    </nav>
-                </div>
-            </header>
-
-            <MobileNavigation
-                isOpen={mobileOpen}
-                onClose={() => setMobileOpen(false)}
-                navItems={navItems}
-                activeId={activeSection}
-                onNavigate={handleNavClick}
-                locale={currentLocale}
-                onToggleLocale={(next) => setLocale(next)}
-                socials={activeSocials}
-            />
-        </>
-    );
+      <MobileNavigation
+        isOpen={mobileOpen}
+        onClose={() => setMobileOpen(false)}
+        navItems={navItems}
+        activeId={activeSection}
+        onNavigate={handleNavClick}
+        onContactClick={handleContactClick}
+        locale={currentLocale}
+        onToggleLocale={(next) => setLocale(next)}
+        socials={activeSocials}
+      />
+    </>
+  );
 };
 
 export default SiteNavbar;

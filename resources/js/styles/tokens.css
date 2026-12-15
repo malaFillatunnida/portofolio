@@ -1,68 +1,55 @@
 :root {
-    color-scheme: dark;
+  /* Core Surfaces */
+  --color-bg: #08090D;
+  --color-bg-soft: #0D0F16;
+  --color-surface: #12141C;
+  --color-surface-raised: #191C27;
 
-    /* Benang Merah Core Palette (design.md) */
-    --color-nila-900: #121a4f;
-    --color-nila-700: #1f2e8c;
-    --color-nila-400: #5b72d6;
-    --color-kapas-100: #f1ecdd;
-    --color-kapas-300: #c9c3b0;
-    --color-kunyit-500: #f2b223;
-    --color-secang-500: #e0405f;
-    --color-secang-700: #b81e42;
-    --color-tinta-900: #0f1544;
+  /* Typography Colors */
+  --color-text: #F4F5FA;
+  --color-text-muted: #A1A8B8;
+  --color-text-subtle: #9CA3AF;
 
-    /* Semantic Surface & Text Tokens */
-    --bg: var(--color-nila-900);
-    --fg: var(--color-kapas-100);
-    --fg-muted: var(--color-kapas-300);
-    --thread: var(--color-secang-500);
-    --accent: var(--color-kunyit-500);
-    --wdth: 130;
+  /* Borders */
+  --color-border: rgba(235, 239, 255, 0.14);
+  --color-border-strong: rgba(235, 239, 255, 0.24);
 
-    /* Compatibility aliases for shared pages (/admin, detail pages) */
-    --color-bg: #121a4f;
-    --color-bg-soft: #172164;
-    --color-surface: #1f2e8c;
-    --color-surface-raised: #24359d;
-    --color-text: #f1ecdd;
-    --color-text-muted: #c9c3b0;
-    --color-text-subtle: #c9c3b0;
-    --color-border: rgba(201, 195, 176, 0.32);
-    --color-border-strong: rgba(241, 236, 221, 0.52);
+  /* Brand & Status Accents */
+  --color-violet: #8975FF;
+  --color-violet-bright: #A99BFF;
+  --color-blue: #668BFF;
+  --color-cyan: #8ACBFF;
+  --color-success: #55D6A3;
 
-    /* Typography */
-    --font-display: 'Anybody Variable', 'Arial Narrow', system-ui, sans-serif;
-    --font-body: 'Literata Variable', Georgia, serif;
-    --font-sans: var(--font-body);
-    --font-serif-accent: var(--font-display);
+  /* Gradients */
+  --gradient-accent: linear-gradient(110deg, #8A75FF 0%, #668BFF 55%, #9BC8FF 100%);
+  --gradient-ambient: radial-gradient(circle, rgba(112, 99, 255, 0.22), transparent 68%);
 
-    /* Fluid Type Scale */
-    --text-sm: 0.875rem;
-    --text-base: clamp(1.0625rem, 1vw + 0.9rem, 1.1875rem);
-    --text-lg: 1.375rem;
-    --text-scene: clamp(2.5rem, 5vw, 4.5rem);
-    --text-hero: clamp(3.25rem, 10.5vw, 10rem);
+  /* Glassmorphism */
+  --glass-bg: rgba(20, 22, 31, 0.64);
+  --glass-bg-strong: rgba(16, 18, 26, 0.82);
+  --glass-blur: 22px;
 
-    /* Layout & Spacing */
-    --content-max-width: 1280px;
-    --page-margin: clamp(20px, 4vw, 64px);
-    --section-py: clamp(72px, 12vh, 176px);
-    --thread-col-desktop: 56px;
-    --thread-col-mobile: 20px;
+  /* Radius */
+  --radius-pill: 999px;
+  --radius-sm: 12px;
+  --radius-card: 22px;
+  --radius-panel: 30px;
 
-    /* Motion */
-    --dur-micro: 0.18s;
-    --dur-ui: 0.4s;
-    --dur-reveal: 0.9s;
-    --dur-scene: 1.2s;
-    --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
-    --ease-pull: cubic-bezier(0.22, 1, 0.36, 1);
-}
+  /* Shadows & Glows */
+  --shadow-glass: 0 20px 70px rgba(0, 0, 0, 0.38);
+  --shadow-glow: 0 0 48px rgba(126, 111, 255, 0.18);
 
-html[data-scene='contact'] {
-    --bg: var(--color-kunyit-500);
-    --fg: var(--color-tinta-900);
-    --fg-muted: var(--color-tinta-900);
-    --thread: var(--color-secang-700);
+  /* Typography Families */
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-serif-accent: 'Instrument Serif', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Layout & Spacing */
+  --content-max-width: 1320px;
+  --gutter-desktop: clamp(28px, 6vw, 104px);
+  --gutter-tablet: 32px;
+  --gutter-mobile: 20px;
+  --section-space-desktop: clamp(112px, 13vw, 190px);
+  --section-space-mobile: 88px;
 }

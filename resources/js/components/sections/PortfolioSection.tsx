@@ -1,382 +1,382 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import type { FC, FocusEvent } from 'react';
-import { Link } from 'react-router-dom';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { SplitText } from 'gsap/SplitText';
-import { useGSAP } from '@gsap/react';
+import type { FC, KeyboardEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { motion } from 'motion/react';
+import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { usePortfolioStore } from '../../data/store';
-import { useMotionMode } from '../../motion/motionMode';
-import { scrollToTarget } from '../../motion/SmoothScroll';
-import { pickLocale } from '../../lib/localize';
+import { usePinnedSection } from '../../motion/usePinnedSection';
+import { GlassPanel } from '../ui/GlassPanel';
+import { SectionHeading } from '../ui/SectionHeading';
 
-gsap.registerPlugin(useGSAP, ScrollTrigger, SplitText);
+interface PortfolioProject {
+  slug: string;
+  title: string;
+  category: string;
+  summary: string;
+  cover: string;
+  tags: string[];
+  status?: string;
+}
+
+const FALLBACK_PROJECTS: PortfolioProject[] = [
+  {
+    slug: 'duitai',
+    title: 'DuitAI',
+    category: 'AI & Product Design',
+    summary:
+      'AI-powered personal finance assistant with natural expense tracking and clear visual insights.',
+    cover: '/assets/porto/Thumbnail_03_DuitAI.jpg',
+    tags: ['React', 'TypeScript', 'AI'],
+    status: 'published',
+  },
+  {
+    slug: 'portal-kelurahan-wonolopo',
+    title: 'Portal Kelurahan Wonolopo',
+    category: 'Web Development',
+    summary:
+      'Public information portal and digital identity platform designed for community accessibility.',
+    cover: '/assets/porto/Thumbnail_01_Portal_Kelurahan_Wonolopo.jpg',
+    tags: ['Web App', 'UI/UX', 'Performance'],
+    status: 'published',
+  },
+  {
+    slug: 'kota-lama-semarang',
+    title: 'Kota Lama Semarang',
+    category: 'Cultural Storytelling',
+    summary:
+      'Interactive heritage showcase highlighting architectural landmarks with editorial visual pacing.',
+    cover: '/assets/porto/Thumbnail_02_Kota_Lama_Semarang.jpg',
+    tags: ['Editorial', 'Motion', 'Frontend'],
+    status: 'published',
+  },
+  {
+    slug: 'pt-gumelar-enterprise',
+    title: 'PT Gumelar Enterprise',
+    category: 'Corporate Web',
+    summary:
+      'Modern corporate web presence engineered for credibility, clarity, and fast lead conversion.',
+    cover: '/assets/porto/Thumbnail_04_PT_Gumelar_Enterprise.jpg',
+    tags: ['React', 'Tailwind', 'Branding'],
+    status: 'published',
+  },
+];
 
 export const PortfolioSection: FC = () => {
-    const sectionRef = useRef<HTMLElement>(null);
-    const trackRef = useRef<HTMLDivElement>(null);
-    const horizontalTriggerRef = useRef<ScrollTrigger | null>(null);
-    const panelRefs = useRef<(HTMLElement | null)[]>([]);
+  const sectionRef = useRef<HTMLElement>(null);
+  const { locale, data } = usePortfolioStore();
+  const navigate = useNavigate();
+  const isId = locale === 'id';
 
-    const { locale, data } = usePortfolioStore();
-    const { mode } = useMotionMode();
-    const isId = locale === 'id';
-
-    const [activeIndex, setActiveIndex] = useState(0);
-
-    const projects = useMemo(() => {
-        const raw = data?.projects ?? [];
-        return [...raw]
-            .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-            .map((p, idx) => ({
-                id: p.id,
-                slug: pickLocale(p.slug, locale) || p.id || `project-${idx + 1}`,
-                title: pickLocale(p.title, locale) || 'Project',
-                category: pickLocale(p.category, locale),
-                summary: pickLocale(p.summary, locale) || pickLocale(p.description, locale),
-                cover: p.cover || '/assets/porto/Thumbnail_03_DuitAI.jpg',
-                tags: Array.isArray(p.tags) ? p.tags : [],
-                year: p.year || '',
-                href: p.href,
-                repoHref: p.repoHref,
-            }));
-    }, [data?.projects, locale]);
-
-    const total = projects.length;
-
-    useGSAP(
-        () => {
-            const sectionEl = sectionRef.current;
-            const trackEl = trackRef.current;
-            if (!sectionEl || total === 0) return;
-
-            if (mode === 'full' && trackEl) {
-                const getScrollDistance = () => Math.max(0, trackEl.scrollWidth - window.innerWidth);
-                const splits: SplitText[] = [];
-
-                const scrollTween = gsap.to(trackEl, {
-                    x: () => -getScrollDistance(),
-                    ease: 'none',
-                    scrollTrigger: {
-                        trigger: sectionEl,
-                        start: 'top top',
-                        end: () => `+=${getScrollDistance()}`,
-                        pin: true,
-                        scrub: 1,
-                        anticipatePin: 1,
-                        invalidateOnRefresh: true,
-                        onUpdate: (self) => {
-                            if (total <= 1) return;
-                            const nextIdx = Math.min(total - 1, Math.max(0, Math.round(self.progress * (total - 1))));
-                            setActiveIndex(nextIdx);
-                        },
-                    },
-                });
-
-                horizontalTriggerRef.current = scrollTween.scrollTrigger ?? null;
-
-                panelRefs.current.forEach((panel) => {
-                    if (!panel) return;
-                    const img = panel.querySelector('.karya-media-img');
-                    const titleEl = panel.querySelector('.karya-panel-title');
-
-                    if (img) {
-                        gsap.fromTo(
-                            img,
-                            { xPercent: -12 },
-                            {
-                                xPercent: 12,
-                                ease: 'none',
-                                scrollTrigger: {
-                                    trigger: panel,
-                                    containerAnimation: scrollTween,
-                                    start: 'left right',
-                                    end: 'right left',
-                                    scrub: true,
-                                },
-                            },
-                        );
-                    }
-
-                    if (titleEl) {
-                        const split = new SplitText(titleEl, { type: 'lines' });
-                        splits.push(split);
-                        gsap.fromTo(
-                            split.lines,
-                            { yPercent: 100, autoAlpha: 0 },
-                            {
-                                yPercent: 0,
-                                autoAlpha: 1,
-                                duration: 0.7,
-                                stagger: 0.06,
-                                ease: 'expo.out',
-                                scrollTrigger: {
-                                    trigger: panel,
-                                    containerAnimation: scrollTween,
-                                    start: 'left 75%',
-                                    toggleActions: 'play none none reverse',
-                                },
-                            },
-                        );
-                    }
-                });
-
-                return () => {
-                    horizontalTriggerRef.current = null;
-                    splits.forEach((s) => s.revert());
-                };
-            }
-
-            // Vertical list for lite / mobile (or still without animation)
-            const mediaWraps = sectionEl.querySelectorAll('.karya-vertical-media');
-            if (mode === 'still') {
-                gsap.set(mediaWraps, { clipPath: 'inset(0 0 0% 0)' });
-                return;
-            }
-
-            mediaWraps.forEach((wrap) => {
-                gsap.fromTo(
-                    wrap,
-                    { clipPath: 'inset(0 0 100% 0)' },
-                    {
-                        clipPath: 'inset(0 0 0% 0)',
-                        duration: 0.9,
-                        ease: 'expo.out',
-                        scrollTrigger: {
-                            trigger: wrap,
-                            start: 'top 82%',
-                            once: true,
-                        },
-                    },
-                );
-            });
-        },
-        { scope: sectionRef, dependencies: [mode, total, locale] },
-    );
-
-    const scrollToPanel = useCallback(
-        (index: number) => {
-            const st = horizontalTriggerRef.current;
-            if (!st || total <= 1) return;
-            const ratio = index / (total - 1);
-            const targetY = st.start + (st.end - st.start) * ratio;
-            scrollToTarget(targetY);
-        },
-        [total],
-    );
-
-    const handlePanelFocus = useCallback(
-        (index: number, _e: FocusEvent<HTMLElement>) => {
-            if (mode !== 'full') return;
-            scrollToPanel(index);
-        },
-        [mode, scrollToPanel],
-    );
-
-    if (total === 0) {
-        return null;
+  const projects: PortfolioProject[] = useMemo(() => {
+    const raw = data?.projects ?? [];
+    if (raw.length > 0) {
+      return raw.map((p, idx) => ({
+        slug: p.slug?.[locale] || p.slug?.en || p.id || `project-${idx + 1}`,
+        title: p.title?.[locale] || p.title?.en || 'Untitled Project',
+        category: p.category?.[locale] || p.category?.en || 'Web Development',
+        summary: p.summary?.[locale] || p.summary?.en || p.description?.[locale] || p.description?.en || '',
+        cover:
+          p.cover ||
+          FALLBACK_PROJECTS[idx % FALLBACK_PROJECTS.length].cover,
+        tags: Array.isArray(p.tags) ? p.tags : [],
+        status: p.status,
+      }));
     }
+    return FALLBACK_PROJECTS;
+  }, [data?.projects, locale]);
 
-    return (
-        <section
-            id="karya"
-            ref={sectionRef}
-            aria-labelledby="karya-heading"
-            className="relative z-20 bg-[#121A4F] py-[var(--section-py)] scroll-mt-24 overflow-x-clip"
+  const [activeIndex, setActiveIndex] = useState(0);
+  const total = projects.length;
+  usePinnedSection(sectionRef, { end: '+=60%', deps: [total] });
+
+  const goPrev = useCallback(() => {
+    setActiveIndex((prev) => (prev - 1 + total) % total);
+  }, [total]);
+
+  const goNext = useCallback(() => {
+    setActiveIndex((prev) => (prev + 1) % total);
+  }, [total]);
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      goPrev();
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      goNext();
+    }
+  };
+
+  const getOffset = (index: number) => {
+    let diff = index - activeIndex;
+    if (diff > total / 2) diff -= total;
+    if (diff < -total / 2) diff += total;
+    return diff;
+  };
+
+  const formatCounter = (num: number) => String(num).padStart(2, '0');
+  const progressPercent = total > 0 ? ((activeIndex + 1) / total) * 100 : 0;
+  const activeProject = projects[activeIndex];
+
+  return (
+    <section
+      id="work"
+      ref={sectionRef}
+      className="relative z-10 py-20 md:py-28 scroll-mt-24 overflow-hidden"
+    >
+      <div className="mx-auto w-[min(100%-32px,1320px)]">
+        <div className="pin-header">
+          <SectionHeading
+          eyebrow={isId ? 'Portofolio Pilihan' : 'Popular Portfolio'}
+          title={
+            isId
+              ? 'Proyek Pilihan dari Perjalanan Saya.'
+              : 'Selected Projects from My Journey.'
+          }
+          accentWord={isId ? 'Perjalanan Saya.' : 'My Journey.'}
+          subtitle={
+            isId
+              ? 'Kumpulan karya pilihan di bidang pengembangan web, desain produk, dan inovasi kreatif.'
+              : 'A collection of selected work in web development, product design, and creative innovation.'
+          }
+          action={
+            <Link
+              to="/projects"
+              className="group inline-flex items-center gap-2 rounded-full border border-[rgba(235,239,255,0.16)] bg-[rgba(20,22,31,0.68)] px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#F4F5FA] backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[rgba(137,117,255,0.45)] hover:bg-[rgba(137,117,255,0.16)] hover:shadow-[0_0_24px_rgba(137,117,255,0.28)] active:scale-95 touch-manipulation"
+            >
+              <span>{isId ? 'Lihat Semua Proyek' : 'View All Projects'}</span>
+              <ArrowUpRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </Link>
+          }
+        />
+        </div>
+
+        {/* 3D Cover-Flow Carousel */}
+        <div
+          role="region"
+          aria-roledescription="carousel"
+          aria-label={isId ? 'Karosel proyek pilihan' : 'Selected projects carousel'}
+          tabIndex={0}
+          onKeyDown={handleKeyDown}
+          className="pin-card mt-12 outline-none focus-visible:ring-2 focus-visible:ring-[#8975FF]/60 rounded-3xl"
         >
-            <div className="weave-grid mb-12">
-                <div className="col-start-2 lg:col-start-2 lg:col-span-11 flex flex-wrap items-end justify-between gap-6">
-                    <h2 id="karya-heading" className="scene-title text-[#F1ECDD]">
-                        {isId ? 'Karya Pilihan' : 'Selected Work'}
-                    </h2>
-                    <Link to="/projects" className="thread-link text-[#F1ECDD] font-semibold">
-                        {isId ? 'Semua proyek' : 'All projects'}
+          {/* Desktop 3D Perspective Stage */}
+          <div className="hidden md:flex relative h-[470px] lg:h-[510px] items-center justify-center [perspective:1400px]">
+            {projects.map((project, idx) => {
+              const offset = getOffset(idx);
+              const absOffset = Math.abs(offset);
+              const isCenter = offset === 0;
+              const isVisible = absOffset <= 1;
+
+              if (!isVisible && total > 3) return null;
+
+              const translateX = offset * 340;
+              const rotateY = offset === 0 ? 0 : offset < 0 ? 14 : -14;
+              const scale = isCenter ? 1 : 0.85;
+              const opacity = isCenter ? 1 : 0.58;
+              const zIndex = isCenter ? 30 : 20 - absOffset;
+
+              return (
+                <motion.div
+                  key={project.slug}
+                  animate={{
+                    x: translateX,
+                    scale,
+                    opacity: isVisible ? opacity : 0,
+                    rotateY,
+                    zIndex,
+                  }}
+                  transition={{
+                    duration: 0.48,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  style={{
+                    transformStyle: 'preserve-3d',
+                    position: 'absolute',
+                  }}
+                  className="w-[min(90vw,560px)] lg:w-[620px]"
+                >
+                  <GlassPanel
+                    hoverable={isCenter}
+                    onClick={() => {
+                      if (isCenter) {
+                        navigate(`/projects/${project.slug}`);
+                      } else {
+                        setActiveIndex(idx);
+                      }
+                    }}
+                    role="button"
+                    tabIndex={isCenter ? 0 : -1}
+                    onKeyDown={(e) => {
+                      if (isCenter && (e.key === 'Enter' || e.key === ' ')) {
+                        e.preventDefault();
+                        navigate(`/projects/${project.slug}`);
+                      }
+                    }}
+                    aria-label={
+                      isCenter
+                        ? `${project.title} — ${
+                            isId ? 'Buka detail proyek' : 'Open project details'
+                          }`
+                        : `${project.title} — ${
+                            isId ? 'Pilih proyek' : 'Focus project'
+                          }`
+                    }
+                    className={`group cursor-pointer p-3.5 transition-shadow ${
+                      isCenter
+                        ? 'shadow-[0_28px_90px_rgba(0,0,0,0.6),0_0_48px_rgba(126,111,255,0.16)]'
+                        : 'pointer-events-auto'
+                    }`}
+                  >
+                    {/* Cover */}
+                    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[16px] bg-[#12141C]">
+                      <img
+                        src={project.cover}
+                        alt={project.title}
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                        loading="lazy"
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#08090D]/60 via-transparent to-transparent"
+                      />
+                    </div>
+
+                    {/* Details */}
+                    <div
+                      aria-hidden={!isCenter}
+                      className={`mt-4 px-2 pb-2 flex items-end justify-between gap-4 transition-opacity duration-300 ${
+                        isCenter ? 'opacity-100' : 'opacity-0 pointer-events-none select-none'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="mb-1.5 flex items-center gap-2">
+                          <span className="rounded-full border border-[rgba(235,239,255,0.16)] bg-[rgba(25,28,39,0.75)] px-2.5 py-0.5 text-[10px] font-medium text-[#A99BFF]">
+                            {project.category}
+                          </span>
+                          {(project.status === 'concept' ||
+                            project.status === 'in-progress') && (
+                            <span className="rounded-full border border-[#8975FF]/40 bg-[#8975FF]/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#A99BFF]">
+                              {project.status === 'concept'
+                                ? 'Concept'
+                                : 'In Progress'}
+                            </span>
+                          )}
+                        </div>
+                        <h3 className="truncate text-xl font-bold tracking-tight text-[#F4F5FA]">
+                          {project.title}
+                        </h3>
+                        <p className="mt-1 line-clamp-1 text-sm text-[#A5A9B7]">
+                          {project.summary}
+                        </p>
+                      </div>
+
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[rgba(235,239,255,0.16)] bg-[rgba(255,255,255,0.04)] text-[#F4F5FA] transition-all duration-200 group-hover:border-[#8975FF]/60 group-hover:bg-[#8975FF]/20">
+                        <ArrowUpRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                      </span>
+                    </div>
+                  </GlassPanel>
+                </motion.div>
+              );
+            })}
+          </div>
+
+          {/* Mobile Swipeable Flat Card */}
+          <div className="md:hidden">
+            {activeProject && (
+              <motion.div
+                key={activeProject.slug}
+                drag="x"
+                dragConstraints={{ left: 0, right: 0 }}
+                dragElastic={0.22}
+                onDragEnd={(_event, info) => {
+                  if (info.offset.x < -50) {
+                    goNext();
+                  } else if (info.offset.x > 50) {
+                    goPrev();
+                  }
+                }}
+                initial={{ opacity: 0.5, x: 16 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <GlassPanel className="p-3">
+                  <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[14px] bg-[#12141C]">
+                    <img
+                      src={activeProject.cover}
+                      alt={activeProject.title}
+                      className="h-full w-full object-cover"
+                    />
+                    <span className="absolute top-3 left-3 rounded-full border border-[rgba(235,239,255,0.18)] bg-[rgba(12,14,22,0.8)] px-3 py-1 text-[11px] font-medium text-[#F4F5FA] backdrop-blur-md">
+                      {activeProject.category}
+                    </span>
+                  </div>
+
+                  <div className="mt-4 px-1.5 pb-1.5">
+                    <h3 className="text-lg font-bold tracking-tight text-[#F4F5FA]">
+                      {activeProject.title}
+                    </h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-[#A5A9B7]">
+                      {activeProject.summary}
+                    </p>
+                    <Link
+                      to={`/projects/${activeProject.slug}`}
+                      className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#A99BFF] hover:text-[#F4F5FA]"
+                    >
+                      <span>
+                        {isId ? 'Lihat Detail Proyek' : 'View Project Details'}
+                      </span>
+                      <ArrowUpRight className="h-3.5 w-3.5" />
                     </Link>
-                </div>
+                  </div>
+                </GlassPanel>
+              </motion.div>
+            )}
+          </div>
+
+          {/* Controls: Prev/Next + 01/04 Counter + Progress Bar */}
+          <div className="mt-8 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={goPrev}
+                aria-label={isId ? 'Proyek sebelumnya' : 'Previous project'}
+                className="flex h-11 w-11 items-center justify-center rounded-full border border-[rgba(235,239,255,0.16)] bg-[rgba(20,22,31,0.72)] text-[#F4F5FA] backdrop-blur-md transition-all duration-200 hover:border-[rgba(137,117,255,0.5)] hover:bg-[rgba(137,117,255,0.16)] hover:shadow-[0_0_24px_rgba(137,117,255,0.28)] active:scale-95 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8975FF]"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={goNext}
+                aria-label={isId ? 'Proyek berikutnya' : 'Next project'}
+                className="flex h-11 w-11 items-center justify-center rounded-full border border-[rgba(235,239,255,0.16)] bg-[rgba(20,22,31,0.72)] text-[#F4F5FA] backdrop-blur-md transition-all duration-200 hover:border-[rgba(137,117,255,0.5)] hover:bg-[rgba(137,117,255,0.16)] hover:shadow-[0_0_24px_rgba(137,117,255,0.28)] active:scale-95 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8975FF]"
+              >
+                <ArrowRight className="h-4 w-4" />
+              </button>
             </div>
 
-            {mode === 'full' ? (
-                <div className="relative">
-                    <div
-                        ref={trackRef}
-                        className="flex items-start gap-[6vw] pl-[calc(var(--page-margin)+56px+24px)] pr-[12vw]"
-                    >
-                        {projects.map((project, idx) => (
-                            <article
-                                key={project.id}
-                                ref={(el) => {
-                                    panelRefs.current[idx] = el;
-                                }}
-                                onFocus={(e) => handlePanelFocus(idx, e)}
-                                className="w-[78vw] shrink-0 grid grid-cols-12 gap-8 items-start"
-                            >
-                                <div className="col-span-5 flex flex-col items-start text-left">
-                                    {(project.category || project.year) && (
-                                        <p className="text-sm text-[#C9C3B0] mb-3">
-                                            {[project.category, project.year].filter(Boolean).join(', ')}
-                                        </p>
-                                    )}
+            <div className="flex items-center gap-4 flex-1 sm:max-w-xs">
+              <span className="font-mono text-xs tracking-widest text-[#A5A9B7] shrink-0">
+                <span className="text-[#F4F5FA] font-semibold">
+                  {formatCounter(activeIndex + 1)}
+                </span>
+                <span className="mx-1 text-[#737989]">/</span>
+                <span>{formatCounter(total)}</span>
+              </span>
 
-                                    <h3 className="karya-panel-title font-display text-[clamp(1.75rem,3vw,3rem)] font-bold leading-[1.02] text-[#F1ECDD]">
-                                        {project.title}
-                                    </h3>
-
-                                    {project.summary && (
-                                        <p className="mt-4 max-w-[48ch] text-[var(--text-base)] text-[#C9C3B0]">
-                                            {project.summary}
-                                        </p>
-                                    )}
-
-                                    {project.tags.length > 0 && (
-                                        <ul className="mt-6 flex flex-wrap gap-2">
-                                            {project.tags.slice(0, 5).map((tag) => (
-                                                <li key={tag} className="weave-chip">
-                                                    {tag}
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    )}
-
-                                    <div className="mt-8 flex flex-wrap items-center gap-6">
-                                        <Link
-                                            to={`/projects/${project.slug}`}
-                                            className="thread-link text-[#F1ECDD] font-semibold"
-                                        >
-                                            {isId ? 'Lihat proyek' : 'View project'}
-                                        </Link>
-                                        {project.repoHref && (
-                                            <a
-                                                href={project.repoHref}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="thread-link text-[#C9C3B0]"
-                                            >
-                                                {isId ? 'Kode sumber' : 'Source code'}
-                                            </a>
-                                        )}
-                                    </div>
-                                </div>
-
-                                <div className="col-span-7 overflow-hidden bg-[#1F2E8C] aspect-[3/2] rounded-none">
-                                    <Link to={`/projects/${project.slug}`} className="block h-full w-full">
-                                        <img
-                                            src={project.cover}
-                                            alt={project.title}
-                                            width={1200}
-                                            height={800}
-                                            loading={idx === 0 ? 'eager' : 'lazy'}
-                                            className="karya-media-img h-full w-full object-cover rounded-none scale-110"
-                                        />
-                                    </Link>
-                                </div>
-                            </article>
-                        ))}
-                    </div>
-
-                    {/* Simpul navigation rail */}
-                    <div className="weave-grid mt-12">
-                        <div className="col-start-2 lg:col-start-2 lg:col-span-11 stitch-divider pt-6">
-                            <div className="relative flex items-center gap-6">
-                                <div
-                                    aria-hidden="true"
-                                    className="pointer-events-none absolute left-0 right-0 top-1/2 h-[2px] -translate-y-1/2 bg-[#E0405F]/35"
-                                />
-                                {projects.map((project, idx) => {
-                                    const isActive = idx === activeIndex;
-                                    return (
-                                        <button
-                                            key={project.id}
-                                            type="button"
-                                            onClick={() => scrollToPanel(idx)}
-                                            aria-label={`${isId ? 'Gulir ke' : 'Scroll to'} ${project.title}`}
-                                            aria-current={isActive ? 'step' : undefined}
-                                            className="relative z-10 flex h-11 w-11 items-center justify-center cursor-pointer"
-                                        >
-                                            <span
-                                                className={`block h-2.5 w-2.5 rounded-full border-2 border-[#E0405F] transition-colors duration-200 ${
-                                                    isActive ? 'bg-[#E0405F]' : 'bg-[#121A4F]'
-                                                }`}
-                                            />
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            ) : (
-                <div className="weave-grid">
-                    <ul className="col-start-2 lg:col-start-2 lg:col-span-11">
-                        {projects.map((project, idx) => (
-                            <li key={project.id} className="stitch-divider py-10">
-                                <article className="grid grid-cols-1 lg:grid-cols-11 gap-8 items-start">
-                                    <div className="lg:col-span-6 overflow-hidden bg-[#1F2E8C] aspect-[3/2] rounded-none karya-vertical-media">
-                                        <Link to={`/projects/${project.slug}`} className="block h-full w-full">
-                                            <img
-                                                src={project.cover}
-                                                alt={project.title}
-                                                width={1200}
-                                                height={800}
-                                                loading={idx === 0 ? 'eager' : 'lazy'}
-                                                className="h-full w-full object-cover rounded-none"
-                                            />
-                                        </Link>
-                                    </div>
-
-                                    <div className="lg:col-span-5 flex flex-col items-start text-left">
-                                        {(project.category || project.year) && (
-                                            <p className="text-sm text-[#C9C3B0] mb-2">
-                                                {[project.category, project.year].filter(Boolean).join(', ')}
-                                            </p>
-                                        )}
-
-                                        <h3 className="font-display text-2xl sm:text-3xl font-bold leading-tight text-[#F1ECDD]">
-                                            {project.title}
-                                        </h3>
-
-                                        {project.summary && (
-                                            <p className="mt-3 max-w-[52ch] text-[var(--text-base)] text-[#C9C3B0]">
-                                                {project.summary}
-                                            </p>
-                                        )}
-
-                                        {project.tags.length > 0 && (
-                                            <ul className="mt-5 flex flex-wrap gap-2">
-                                                {project.tags.slice(0, 5).map((tag) => (
-                                                    <li key={tag} className="weave-chip">
-                                                        {tag}
-                                                    </li>
-                                                ))}
-                                            </ul>
-                                        )}
-
-                                        <div className="mt-6 flex flex-wrap items-center gap-6">
-                                            <Link
-                                                to={`/projects/${project.slug}`}
-                                                className="thread-link text-[#F1ECDD] font-semibold"
-                                            >
-                                                {isId ? 'Lihat proyek' : 'View project'}
-                                            </Link>
-                                            {project.repoHref && (
-                                                <a
-                                                    href={project.repoHref}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="thread-link text-[#C9C3B0]"
-                                                >
-                                                    {isId ? 'Kode sumber' : 'Source code'}
-                                                </a>
-                                            )}
-                                        </div>
-                                    </div>
-                                </article>
-                            </li>
-                        ))}
-                    </ul>
-                </div>
-            )}
-        </section>
-    );
+              <div className="h-1 flex-1 overflow-hidden rounded-full bg-[rgba(235,239,255,0.10)]">
+                <motion.div
+                  className="h-full rounded-full bg-gradient-to-r from-[#8975FF] via-[#668BFF] to-[#8ACBFF]"
+                  animate={{ width: `${progressPercent}%` }}
+                  transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
 };
 
 export default PortfolioSection;

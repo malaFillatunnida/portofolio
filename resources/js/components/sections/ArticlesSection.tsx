@@ -1,93 +1,129 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import type { FC } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowUpRight, Clock } from 'lucide-react';
 import { usePortfolioStore } from '../../data/store';
-import { formatDateByLocale, pickLocale } from '../../lib/localize';
+import { usePinnedSection } from '../../motion/usePinnedSection';
+import { GlassPanel } from '../ui/GlassPanel';
+import { SectionHeading } from '../ui/SectionHeading';
 
 export const ArticlesSection: FC = () => {
-    const { locale, data } = usePortfolioStore();
-    const isId = locale === 'id';
+  const sectionRef = useRef<HTMLElement>(null);
+  const { locale, data } = usePortfolioStore();
+  const isId = locale === 'id';
 
-    const publishedArticles = useMemo(() => {
-        return (data?.articles ?? []).filter((item) => item.status === 'published');
-    }, [data?.articles]);
+  const publishedArticles = useMemo(() => {
+    const raw = data?.articles ?? [];
+    return raw.filter((item) => item.status === 'published');
+  }, [data?.articles]);
 
-    const displayedArticles = publishedArticles.slice(0, 4);
+  const displayedArticles = publishedArticles.slice(0, 3);
+  usePinnedSection(sectionRef, { end: '+=55%', deps: [displayedArticles.length] });
 
-    if (publishedArticles.length === 0) {
-        return null;
-    }
+  if (publishedArticles.length === 0) {
+    return null;
+  }
 
-    return (
-        <section
-            id="artikel"
-            aria-labelledby="artikel-heading"
-            className="relative z-20 bg-[#121A4F] py-[var(--section-py)] scroll-mt-24"
-        >
-            <div className="weave-grid">
-                <div className="col-start-2 lg:col-start-2 lg:col-span-11 flex flex-col items-start text-left">
-                    <div className="w-full flex flex-wrap items-end justify-between gap-6">
-                        <h2 id="artikel-heading" className="scene-title text-[#F1ECDD]">
-                            {isId ? 'Catatan & Artikel' : 'Notes & Articles'}
-                        </h2>
-                        <Link to="/articles" className="thread-link text-[#F1ECDD] font-semibold">
-                            {isId ? 'Semua artikel' : 'All articles'}
-                        </Link>
+  return (
+    <section
+      id="articles"
+      ref={sectionRef}
+      className="relative z-10 py-20 md:py-28 scroll-mt-24"
+    >
+      <div className="mx-auto w-[min(100%-32px,1320px)]">
+        <div className="pin-header">
+          <SectionHeading
+          eyebrow={isId ? 'Catatan & Wawasan' : 'Notes & Insights'}
+          title={isId ? 'Ide yang layak dibagikan.' : 'Ideas worth sharing.'}
+          accentWord={isId ? 'dibagikan.' : 'sharing.'}
+          subtitle={
+            isId
+              ? 'Tulisan seputar rekayasa frontend, sistem desain, dan proses membangun produk digital.'
+              : 'Writing on frontend engineering, design systems, and the craft of shipping digital products.'
+          }
+          action={
+            <Link
+              to="/articles"
+              className="group inline-flex items-center gap-2 rounded-full border border-[rgba(235,239,255,0.16)] bg-[rgba(20,22,31,0.68)] px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#F4F5FA] backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[rgba(137,117,255,0.45)] hover:bg-[rgba(137,117,255,0.16)] hover:shadow-[0_0_24px_rgba(137,117,255,0.28)] active:scale-95 touch-manipulation"
+            >
+              <span>{isId ? 'Semua Artikel' : 'View All Articles'}</span>
+              <ArrowUpRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </Link>
+          }
+        />
+        </div>
+
+        <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {displayedArticles.map((article, idx) => {
+            const slug = article.slug?.[locale] || article.slug?.en || article.id || `article-${idx + 1}`;
+            const title = article.title?.[locale] || article.title?.en || 'Untitled';
+            const category = article.category?.[locale] || article.category?.en || (isId ? 'Catatan' : 'Notes');
+            const excerpt = article.excerpt?.[locale] || article.excerpt?.en || '';
+            const cover = article.cover;
+            const readTime = article.readingTimeMinutes
+              ? `${article.readingTimeMinutes} ${isId ? 'menit baca' : 'min read'}`
+              : isId
+              ? '4 menit baca'
+              : '4 min read';
+            const date = article.publishedAt || '';
+
+            return (
+              <div key={slug} className="pin-card">
+                <Link to={`/articles/${slug}`} className="group block h-full">
+                  <GlassPanel
+                    hoverable
+                    as="article"
+                    className="h-full p-4 flex flex-col justify-between gap-5"
+                  >
+                    <div>
+                      {cover && (
+                        <div className="relative mb-4 aspect-[16/10] w-full overflow-hidden rounded-[14px] bg-[#12141C]">
+                          <img
+                            src={cover}
+                            alt={title}
+                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                            loading="lazy"
+                          />
+                        </div>
+                      )}
+
+                      <div className="flex items-center justify-between gap-2 text-xs text-[#9CA3AF]">
+                        <span className="rounded-full border border-[rgba(137,117,255,0.28)] bg-[rgba(137,117,255,0.12)] px-2.5 py-0.5 text-[11px] font-medium text-[#A99BFF]">
+                          {category}
+                        </span>
+                        {date && <span>{date}</span>}
+                      </div>
+
+                      <h3 className="mt-3 text-lg font-bold leading-snug tracking-tight text-[#F4F5FA] transition-colors group-hover:text-[#A99BFF]">
+                        {title}
+                      </h3>
+
+                      {excerpt && (
+                        <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-[#A1A8B8]">
+                          {excerpt}
+                        </p>
+                      )}
                     </div>
 
-                    <ul className="mt-12 w-full">
-                        {displayedArticles.map((article, idx) => {
-                            const slug = pickLocale(article.slug, locale) || article.id || `article-${idx + 1}`;
-                            const title = pickLocale(article.title, locale);
-                            const excerpt = pickLocale(article.excerpt, locale);
-                            const category = pickLocale(article.category, locale);
-                            const dateText = article.publishedAt ? formatDateByLocale(article.publishedAt, locale) : '';
-                            const readTime = article.readingTimeMinutes
-                                ? `${article.readingTimeMinutes} ${isId ? 'menit baca' : 'min read'}`
-                                : '';
-
-                            return (
-                                <li key={slug} className="stitch-divider py-8 first:pt-8">
-                                    <article className="grid grid-cols-1 lg:grid-cols-11 gap-4 lg:gap-8 items-start">
-                                        <div className="lg:col-span-3 flex flex-col gap-1 text-sm text-[#C9C3B0]">
-                                            {category && (
-                                                <span className="font-semibold text-[#F1ECDD]">{category}</span>
-                                            )}
-                                            {(dateText || readTime) && (
-                                                <span>{[dateText, readTime].filter(Boolean).join(', ')}</span>
-                                            )}
-                                        </div>
-
-                                        <div className="lg:col-span-6">
-                                            <h3 className="font-display text-xl sm:text-2xl font-bold leading-snug text-[#F1ECDD]">
-                                                <Link
-                                                    to={`/articles/${slug}`}
-                                                    className="hover:text-[#F2B223] transition-colors"
-                                                >
-                                                    {title}
-                                                </Link>
-                                            </h3>
-                                            {excerpt && (
-                                                <p className="mt-2 max-w-[60ch] text-[var(--text-base)] text-[#C9C3B0]">
-                                                    {excerpt}
-                                                </p>
-                                            )}
-                                        </div>
-
-                                        <div className="lg:col-span-2 flex lg:justify-end">
-                                            <Link to={`/articles/${slug}`} className="thread-link text-[#F1ECDD]">
-                                                {isId ? 'Baca' : 'Read'}
-                                            </Link>
-                                        </div>
-                                    </article>
-                                </li>
-                            );
-                        })}
-                    </ul>
-                </div>
-            </div>
-        </section>
-    );
+                    <div className="flex items-center justify-between border-t border-[rgba(235,239,255,0.08)] pt-3.5 text-xs text-[#9CA3AF]">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Clock className="h-3.5 w-3.5" />
+                        <span>{readTime}</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1 font-medium text-[#F4F5FA] group-hover:text-[#A99BFF]">
+                        <span>{isId ? 'Baca' : 'Read'}</span>
+                        <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                      </span>
+                    </div>
+                  </GlassPanel>
+                </Link>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
 };
 
 export default ArticlesSection;

@@ -3,19 +3,19 @@ import { MotionConfig } from 'motion/react';
 import { motionTokens } from './animationTokens';
 
 interface MotionProviderProps {
-    children: ReactNode;
+  children: ReactNode;
 }
 
 export function MotionProvider({ children }: MotionProviderProps) {
-    return (
-        <MotionConfig
-            reducedMotion="user"
-            transition={{
-                duration: motionTokens.base,
-                ease: motionTokens.easeOutBezier,
-            }}
-        >
-            {children}
-        </MotionConfig>
-    );
+  return (
+    <MotionConfig
+      reducedMotion="user"
+      transition={{
+        duration: motionTokens.base,
+        ease: motionTokens.easeOutBezier,
+      }}
+    >
+      {children}
+    </MotionConfig>
+  );
 }

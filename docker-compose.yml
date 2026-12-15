@@ -30,18 +30,24 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    ports:
-      - "127.0.0.1:8000:8000"
+    expose:
+      - "8000"
     volumes:
       - app_storage:/app/storage
     environment:
+      APP_NAME: "Fills Code"
       APP_ENV: production
       APP_DEBUG: "false"
-      APP_URL: https://fillscode.tech
+      APP_URL: ${APP_URL:-https://fillscode.tech}
       SERVER_HOST: 0.0.0.0
       SERVER_PORT: 8000
       DB_CONNECTION: mysql
       DATABASE_URL: mysql://${MYSQL_USER:-fillscode}:${MYSQL_PASSWORD:?MYSQL_PASSWORD wajib diisi}@db:3306/${MYSQL_DATABASE:-fillscode}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?ADMIN_EMAIL wajib diisi}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD wajib diisi}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:?ADMIN_TOKEN wajib diisi}
+      ADMIN_TOTP_SECRET: ${ADMIN_TOTP_SECRET:-}
+      RUN_SEED: ${RUN_SEED:-true}
     logging:
       driver: "json-file"
       options:
@@ -53,6 +59,28 @@ services:
       timeout: 5s
       retries: 3
 
+  caddy:
+    image: caddy:2-alpine
+    container_name: fillscode-caddy
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_started
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
 volumes:
   mysql_data:
   app_storage:
+  caddy_data:
+  caddy_config:

@@ -3,6 +3,7 @@ import type { FC } from 'react';
 import { useNavigate } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { SplitText } from 'gsap/SplitText';
 import { useGSAP } from '@gsap/react';
 import {
   ArrowDown,
@@ -15,7 +16,7 @@ import { usePortfolioStore } from '../../data/store';
 import { motionTokens } from '../../motion/animationTokens';
 import { GlassPanel } from '../ui/GlassPanel';
 
-gsap.registerPlugin(useGSAP, ScrollTrigger);
+gsap.registerPlugin(useGSAP, ScrollTrigger, SplitText);
 
 const FALLBACK_THUMBS = [
   {
@@ -36,6 +37,15 @@ const FALLBACK_THUMBS = [
     cover: '/assets/porto/Thumbnail_02_Kota_Lama_Semarang.jpg',
     category: 'Cultural Web',
   },
+];
+
+// Kinetic rotating headline phrases — Fills Code identity voice.
+const ROTATE_PHRASES = [
+  'BUILD. DESIGN. INNOVATE.',
+  'WEB DEVELOPMENT',
+  'AI INTEGRATION',
+  'UI/UX DESIGN',
+  'CODE BEYOND LIMITS.',
 ];
 
 export const HeroSection: FC = () => {
@@ -71,7 +81,13 @@ export const HeroSection: FC = () => {
         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
       // Reduced motion: keep everything at its natural, fully-visible state.
-      if (prefersReducedMotion) return;
+      if (prefersReducedMotion) {
+        const rLines = heroRef.current
+          ? gsap.utils.toArray<HTMLElement>('.hero-rotate-line', heroRef.current)
+          : [];
+        rLines.forEach((line, i) => gsap.set(line, { opacity: i === 0 ? 1 : 0, yPercent: 0 }));
+        return;
+      }
 
       const tl = gsap.timeline({
         defaults: {
@@ -199,7 +215,59 @@ export const HeroSection: FC = () => {
         }
       );
 
-      return () => mm.revert();
+      // Kinetic rotating headline (Buzzworthy-style): per-character reveal with
+      // identity phrases cycling every ~3.2s. transform/opacity only.
+      const rotator = heroRef.current?.querySelector<HTMLElement>('.hero-rotator');
+      const rotateLines = rotator
+        ? gsap.utils.toArray<HTMLElement>('.hero-rotate-line', rotator)
+        : [];
+      const rotateSplits: SplitText[] = [];
+      let rotateTl: gsap.core.Timeline | null = null;
+
+      if (rotateLines.length > 0) {
+        rotateLines.forEach((line) => {
+          const split = new SplitText(line, { type: 'chars' });
+          rotateSplits.push(split);
+          gsap.set(split.chars, { yPercent: 100, opacity: 0 });
+        });
+
+        rotateTl = gsap.timeline({ repeat: -1 });
+        rotateSplits.forEach((split) => {
+          rotateTl!
+            .to(split.chars, {
+              yPercent: 0,
+              opacity: 1,
+              duration: 0.5,
+              ease: 'power3.out',
+              stagger: 0.03,
+            })
+            .to({}, { duration: 3.2 }) // hold the phrase before rotating out
+            .to(split.chars, {
+              yPercent: -100,
+              opacity: 0,
+              duration: 0.45,
+              ease: 'power2.in',
+              stagger: 0.02,
+            });
+        });
+
+        // Pause rotation while the hero is scrolled out of the viewport.
+        ScrollTrigger.create({
+          trigger: heroRef.current,
+          start: 'top bottom',
+          end: 'bottom top',
+          onToggle: (self) => {
+            if (self.isActive) rotateTl?.play();
+            else rotateTl?.pause();
+          },
+        });
+      }
+
+      return () => {
+        rotateSplits.forEach((split) => split.revert());
+        rotateTl?.kill();
+        mm.revert();
+      };
     },
     { scope: heroRef }
   );
@@ -242,6 +310,22 @@ export const HeroSection: FC = () => {
             <h1 className="text-[clamp(2.85rem,7.2vw,6.4rem)] font-bold leading-[0.98] sm:leading-[0.94] tracking-[-0.02em] sm:tracking-[-0.04em] text-[#F4F5FA]">
               fills code
             </h1>
+
+            {/* Kinetic rotating headline — per-character phrases (decorative) */}
+            <div
+              aria-hidden="true"
+              className="hero-stagger hero-rotator relative mt-2 h-[2.9rem] w-full overflow-hidden"
+            >
+              {ROTATE_PHRASES.map((phrase, idx) => (
+                <span
+                  key={phrase}
+                  className="hero-rotate-line absolute inset-0 flex items-center whitespace-nowrap text-[clamp(1.35rem,3vw,2.3rem)] font-semibold leading-[1.15] tracking-[-0.02em] text-[#A99BFF]"
+                  style={{ opacity: idx === 0 ? 1 : 0, willChange: 'transform, opacity' }}
+                >
+                  {phrase}
+                </span>
+              ))}
+            </div>
 
             {/* Tagline with Innovate in italic serif gradient */}
             <p className="hero-stagger mt-3 text-[clamp(1.65rem,3.1vw,2.65rem)] font-semibold leading-[1.1] tracking-[-0.025em] text-[#F4F5FA]">

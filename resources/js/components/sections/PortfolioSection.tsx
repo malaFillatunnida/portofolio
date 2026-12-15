@@ -137,8 +137,42 @@ export const PortfolioSection: FC = () => {
         });
       }
 
+      // Konpo-style scroll-driven panel scale-in: the main project panel is
+      // "pulled toward the camera" (scale 0.72 -> 1, y 12% -> 0, rotateX 8 -> 0)
+      // inside the pinned/sticky section as it scrolls into view. Desktop only.
+      const mm = gsap.matchMedia();
+      mm.add('(min-width: 768px)', () => {
+        const stage = section.querySelector<HTMLElement>('.portfolio-focus-stage');
+        if (!stage) return;
+        gsap.fromTo(
+          stage,
+          {
+            scale: 0.72,
+            yPercent: 12,
+            rotateX: 8,
+            opacity: 0.85,
+            transformOrigin: '50% 58%',
+            transformPerspective: 1400,
+          },
+          {
+            scale: 1,
+            yPercent: 0,
+            rotateX: 0,
+            opacity: 1,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: section,
+              start: 'top 88%',
+              end: 'top 28%',
+              scrub: 0.6,
+            },
+          }
+        );
+      });
+
       return () => {
         split?.revert();
+        mm.revert();
       };
     },
     { scope: sectionRef }
@@ -216,7 +250,7 @@ export const PortfolioSection: FC = () => {
           className="pin-card mt-12 outline-none focus-visible:ring-2 focus-visible:ring-[#8975FF]/60 rounded-3xl"
         >
           {/* Desktop 3D Perspective Stage */}
-          <div className="hidden md:flex relative h-[470px] lg:h-[510px] items-center justify-center [perspective:1400px]">
+          <div className="portfolio-focus-stage hidden md:flex relative h-[470px] lg:h-[510px] items-center justify-center [perspective:1400px]">
             {projects.map((project, idx) => {
               const offset = getOffset(idx);
               const absOffset = Math.abs(offset);

@@ -6,14 +6,19 @@ services:
     environment:
       MYSQL_DATABASE: ${MYSQL_DATABASE:-fillscode}
       MYSQL_USER: ${MYSQL_USER:-fillscode}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-fillscode_secret}
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_secret}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?MYSQL_PASSWORD wajib diisi}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD wajib diisi}
     expose:
       - "3306"
     volumes:
       - mysql_data:/var/lib/mysql
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u$$MYSQL_USER -p$$MYSQL_PASSWORD"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -26,7 +31,9 @@ services:
       db:
         condition: service_healthy
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - app_storage:/app/storage
     environment:
       APP_ENV: production
       APP_DEBUG: "false"
@@ -34,7 +41,12 @@ services:
       SERVER_HOST: 0.0.0.0
       SERVER_PORT: 8000
       DB_CONNECTION: mysql
-      DATABASE_URL: mysql://${MYSQL_USER:-fillscode}:${MYSQL_PASSWORD:-fillscode_secret}@db:3306/${MYSQL_DATABASE:-fillscode}
+      DATABASE_URL: mysql://${MYSQL_USER:-fillscode}:${MYSQL_PASSWORD:?MYSQL_PASSWORD wajib diisi}@db:3306/${MYSQL_DATABASE:-fillscode}
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/up"]
       interval: 30s
@@ -43,3 +55,4 @@ services:
 
 volumes:
   mysql_data:
+  app_storage:

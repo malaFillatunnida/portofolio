@@ -11,16 +11,21 @@
         <meta property="og:description" content="Creative web development & product design studio by Fills & Saxs. Crafting modern web experiences with clean code and motion.">
         <meta property="og:image" content="https://fillscode.tech/assets/image/hero.webp">
         <meta name="twitter:card" content="summary_large_image">
-        <meta name="theme-color" content="#08090D">
-        <link rel="preconnect" href="https://fonts.googleapis.com">
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+        <meta name="theme-color" content="#121A4F">
+        <script>
+            document.documentElement.classList.add('js');
+            try {
+                if (localStorage.getItem('fc_motion_off') === '1') {
+                    document.documentElement.dataset.motion = 'off';
+                }
+            } catch (_) {}
+        </script>
 
         {{ vite_react_refresh() }}
         {{ vite("resources/js/app.tsx", "resources/js/pages/" ~ page.component ~ ".tsx") }}
         {{ inertia_head }}
     </head>
-    <body class="bg-[#08090D] text-[#F4F5FA] antialiased selection:bg-[#8975FF]/35 selection:text-white">
+    <body class="bg-[#121A4F] text-[#F1ECDD] antialiased selection:bg-[#F2B223]/30 selection:text-[#F1ECDD]">
         {{ inertia }}
     </body>
 </html>

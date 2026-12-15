@@ -1,243 +1,234 @@
 import { useMemo, useRef } from 'react';
 import type { FC } from 'react';
-import { Link } from 'react-router-dom';
-import { usePinnedSection } from '../../motion/usePinnedSection';
-import {
-  Award,
-  ArrowUpRight,
-  Code2,
-  Compass,
-  Cpu,
-  Gauge,
-  Globe,
-  Layers,
-  Layout,
-  Palette,
-  Sparkles,
-  Terminal,
-  type LucideIcon,
-} from 'lucide-react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { SplitText } from 'gsap/SplitText';
+import { useGSAP } from '@gsap/react';
 import { usePortfolioStore } from '../../data/store';
+import { useMotionMode } from '../../motion/motionMode';
 import { pickLocale } from '../../lib/localize';
-import { GlassPanel } from '../ui/GlassPanel';
-import { SectionHeading } from '../ui/SectionHeading';
 
-const SKILL_ICON_MAP: Record<string, LucideIcon> = {
-  Code2,
-  Layout,
-  Palette,
-  Sparkles,
-  Gauge,
-  Compass,
-  Cpu,
-  Layers,
-  Terminal,
-  Globe,
-};
+gsap.registerPlugin(useGSAP, ScrollTrigger, SplitText);
 
 export const AboutSection: FC = () => {
-  const sectionRef = useRef<HTMLElement>(null);
-  const { locale, data } = usePortfolioStore();
-  const isId = locale === 'id';
-  usePinnedSection(sectionRef, { end: '+=55%' });
+    const sectionRef = useRef<HTMLElement>(null);
+    const bioRef = useRef<HTMLParagraphElement>(null);
+    const factsRef = useRef<HTMLUListElement>(null);
+    const nodeRef = useRef<HTMLSpanElement>(null);
 
-  const capabilities = useMemo(() => {
-    const groups = [...(data?.skillGroups ?? [])].sort(
-      (a, b) => (a.order ?? 0) - (b.order ?? 0)
-    );
-    const isOdd = groups.length % 2 === 1;
-    return groups.map((group, idx) => ({
-      id: group.id,
-      icon: SKILL_ICON_MAP[group.icon] ?? Code2,
-      title: pickLocale(group.title, locale),
-      description: pickLocale(group.description, locale),
-      skills: (group.skills ?? []).map((s) => s.name).filter(Boolean),
-      span: isOdd && idx === 0 ? 'sm:col-span-2' : '',
-    }));
-  }, [data?.skillGroups, locale]);
+    const { locale, data } = usePortfolioStore();
+    const { mode } = useMotionMode();
+    const isId = locale === 'id';
 
-  const techStack = useMemo(() => {
-    const seen = new Set<string>();
-    const items: string[] = [];
-    for (const group of data?.skillGroups ?? []) {
-      for (const skill of group.skills ?? []) {
-        const name = skill.name?.trim();
-        if (name && !seen.has(name)) {
-          seen.add(name);
-          items.push(name);
+    const heading = useMemo(() => {
+        return (
+            pickLocale(data?.settings?.aboutTitle, locale) ||
+            (isId ? 'Mengubah ide menjadi pengalaman digital.' : 'Turning ideas into digital experiences.')
+        );
+    }, [data?.settings?.aboutTitle, isId, locale]);
+
+    const bioText = useMemo(() => {
+        return (
+            pickLocale(data?.settings?.aboutBio, locale) ||
+            (isId
+                ? 'Fills Code adalah studio pengembangan kreatif beranggotakan dua orang yang berbasis di Semarang.'
+                : 'Fills Code is a two-person creative development studio based in Semarang.')
+        );
+    }, [data?.settings?.aboutBio, isId, locale]);
+
+    const wordCount = useMemo(() => {
+        return bioText.trim().split(/\s+/).filter(Boolean).length;
+    }, [bioText]);
+
+    const realFacts = useMemo(() => {
+        const facts: { label: string; value: string }[] = [];
+        const projectCount = data?.projects?.length ?? 0;
+        const teamMembers = data?.team ?? [];
+
+        if (projectCount > 0) {
+            facts.push({
+                label: isId ? 'Karya terpublikasi' : 'Published works',
+                value: String(projectCount),
+            });
         }
-      }
-    }
-    return items;
-  }, [data?.skillGroups]);
 
-  const valueLabels = isId
-    ? ['Design-minded', 'Detail-focused', 'Always learning']
-    : ['Design-minded', 'Detail-focused', 'Always learning'];
+        if (teamMembers.length > 0) {
+            facts.push({
+                label: isId ? 'Tim inti' : 'Core builders',
+                value: teamMembers.map((m) => m.name).join(' & '),
+            });
+        }
 
-  const featuredCertificates = useMemo(() => {
-    const certs = data?.certificates ?? [];
-    const featured = certs.filter((c) => c.featured);
-    return (featured.length > 0 ? featured : certs).slice(0, 3);
-  }, [data?.certificates]);
+        const location = pickLocale(data?.settings?.location, locale);
+        if (location) {
+            facts.push({
+                label: isId ? 'Basis' : 'Based in',
+                value: location,
+            });
+        }
 
-  return (
-    <section
-      id="about"
-      ref={sectionRef}
-      className="relative z-10 py-20 md:py-28 scroll-mt-24"
-    >
-      <div className="mx-auto w-[min(100%-32px,1320px)]">
-        <div className="pin-header">
-          <SectionHeading
-            eyebrow={isId ? 'Tentang Apa yang Saya Kerjakan' : 'A little about what I do'}
-            title={
-              isId
-                ? 'Mengubah ide menjadi pengalaman digital.'
-                : 'Turning ideas into digital experiences.'
+        return facts.slice(0, 3);
+    }, [data?.projects?.length, data?.team, data?.settings?.location, isId, locale]);
+
+    useGSAP(
+        () => {
+            const sectionEl = sectionRef.current;
+            const bioEl = bioRef.current;
+            const factsEl = factsRef.current;
+            const nodeEl = nodeRef.current;
+            if (!sectionEl || !bioEl) return;
+
+            const factItems = factsEl ? factsEl.querySelectorAll('.about-fact') : [];
+
+            if (mode === 'still') {
+                if (nodeEl) gsap.set(nodeEl, { scale: 1 });
+                gsap.set(bioEl, { opacity: 1 });
+                if (factItems.length > 0) gsap.set(factItems, { autoAlpha: 1 });
+                return;
             }
-            accentWord={isId ? 'pengalaman digital.' : 'digital experiences.'}
-          />
-        </div>
 
-        {/* Split Layout: Left Narrative + Right Capabilities Bento */}
-        <div className="mt-12 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12 items-start">
-          {/* Left Column */}
-          <div className="pin-card lg:col-span-5 flex flex-col gap-7">
-            <div className="space-y-4 text-base sm:text-[17px] leading-[1.7] text-[#A1A8B8]">
-              <p>
-                {isId
-                  ? 'Di Fills Code, setiap antarmuka dimulai dari pemahaman masalah yang nyata—lalu diterjemahkan menjadi sistem desain yang rapi dan kode frontend yang cepat.'
-                  : 'At Fills Code, every interface starts with understanding the real problem—then translating it into a cohesive design system and fast, maintainable frontend code.'}
-              </p>
-              <p>
-                {isId
-                  ? 'Fokus utama kami adalah keseimbangan antara estetika editorial gelap, kejelasan informasi, dan micro-interaction yang terasa alami di desktop maupun mobile.'
-                  : 'The focus is balancing dark editorial aesthetics, clear information hierarchy, and micro-interactions that feel natural on both desktop and mobile.'}
-              </p>
-            </div>
+            const split = new SplitText(bioEl, { type: 'words' });
+            gsap.set(split.words, { opacity: 0.18 });
+            if (factItems.length > 0) gsap.set(factItems, { autoAlpha: 0 });
+            if (nodeEl) gsap.set(nodeEl, { scale: 0 });
 
-            {/* Value labels */}
-            <div className="flex flex-wrap gap-2.5">
-              {valueLabels.map((label) => (
-                <span
-                  key={label}
-                  className="inline-flex items-center gap-2 rounded-full border border-[rgba(137,117,255,0.28)] bg-[rgba(137,117,255,0.10)] px-3.5 py-1.5 text-xs font-medium text-[#F4F5FA]"
-                >
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#A99BFF]" />
-                  {label}
-                </span>
-              ))}
-            </div>
+            const shouldPin = mode === 'full' && wordCount >= 60;
 
-            {/* Tech stack chips */}
-            <div>
-              <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#9CA3AF]">
-                {isId ? 'Teknologi Utama' : 'Core Stack'}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {techStack.map((tech) => (
-                  <span
-                    key={tech}
-                    className="rounded-xl border border-[rgba(235,239,255,0.12)] bg-[rgba(20,22,31,0.58)] px-3 py-1.5 text-xs font-medium text-[#A1A8B8] transition-colors hover:border-[rgba(137,117,255,0.38)] hover:text-[#F4F5FA]"
-                  >
-                    {tech}
-                  </span>
-                ))}
-              </div>
-            </div>
-          </div>
+            if (shouldPin) {
+                const tl = gsap.timeline({
+                    scrollTrigger: {
+                        trigger: sectionEl,
+                        start: 'top top',
+                        end: '+=220%',
+                        pin: true,
+                        scrub: 0.8,
+                        anticipatePin: 1,
+                        invalidateOnRefresh: true,
+                    },
+                });
 
-          {/* Right Column: Capabilities Bento Grid */}
-          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {capabilities.map((cap, idx) => {
-              const Icon = cap.icon;
-              return (
-                <div
-                  key={cap.id}
-                  className={`pin-card ${cap.span}`}
-                >
-                  <GlassPanel
-                    hoverable
-                    className="group h-full p-6 flex flex-col justify-between gap-5"
-                  >
-                    <div className="flex items-start justify-between gap-4">
-                      <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[rgba(235,239,255,0.14)] bg-gradient-to-br from-[#8975FF]/20 via-[#668BFF]/10 to-transparent text-[#A99BFF] transition-transform duration-300 group-hover:scale-105">
-                        <Icon className="h-5 w-5" />
-                      </span>
-                      <span className="font-mono text-[11px] text-[#9CA3AF]">
-                        0{idx + 1}
-                      </span>
-                    </div>
+                if (nodeEl) {
+                    tl.to(nodeEl, { scale: 1, duration: 0.12, ease: 'back.out(2)' }, 0);
+                }
 
-                    <div>
-                      <h3 className="text-lg font-semibold tracking-tight text-[#F4F5FA]">
-                        {cap.title}
-                      </h3>
-                      <p className="mt-2 text-sm leading-relaxed text-[#A1A8B8]">
-                        {cap.description}
-                      </p>
-                      {cap.skills.length > 0 && (
-                        <div className="mt-4 flex flex-wrap gap-1.5">
-                          {cap.skills.map((skill) => (
-                            <span
-                              key={skill}
-                              className="rounded-lg border border-[rgba(235,239,255,0.1)] bg-[rgba(255,255,255,0.03)] px-2.5 py-0.5 text-[11px] font-medium text-[#A1A8B8]"
-                            >
-                              {skill}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </GlassPanel>
+                tl.to(
+                    split.words,
+                    {
+                        opacity: 1,
+                        stagger: 0.7 / Math.max(1, split.words.length),
+                        duration: 0.25,
+                        ease: 'none',
+                    },
+                    0,
+                );
+
+                if (factItems.length > 0) {
+                    tl.to(
+                        factItems,
+                        {
+                            autoAlpha: 1,
+                            stagger: 0.08,
+                            duration: 0.15,
+                            ease: 'expo.out',
+                        },
+                        0.7,
+                    );
+                }
+            } else {
+                if (nodeEl) {
+                    gsap.to(nodeEl, {
+                        scale: 1,
+                        duration: 0.5,
+                        ease: 'back.out(2)',
+                        scrollTrigger: {
+                            trigger: sectionEl,
+                            start: 'top 75%',
+                            toggleActions: 'play none none reverse',
+                        },
+                    });
+                }
+
+                gsap.to(split.words, {
+                    opacity: 1,
+                    stagger: 0.04,
+                    ease: 'none',
+                    scrollTrigger: {
+                        trigger: bioEl,
+                        start: 'top 80%',
+                        end: 'bottom 40%',
+                        scrub: 0.8,
+                        invalidateOnRefresh: true,
+                    },
+                });
+
+                if (factItems.length > 0) {
+                    gsap.to(factItems, {
+                        autoAlpha: 1,
+                        stagger: 0.12,
+                        duration: 0.4,
+                        ease: 'expo.out',
+                        scrollTrigger: {
+                            trigger: factsEl,
+                            start: 'top 80%',
+                            toggleActions: 'play none none reverse',
+                        },
+                    });
+                }
+            }
+
+            return () => {
+                split.revert();
+            };
+        },
+        { scope: sectionRef, dependencies: [mode, locale, wordCount] },
+    );
+
+    return (
+        <section
+            id="tentang"
+            ref={sectionRef}
+            aria-labelledby="tentang-heading"
+            className="relative z-20 bg-[#121A4F] py-[var(--section-py)] scroll-mt-24"
+        >
+            <div className="weave-grid">
+                <div className="col-start-1 flex justify-center pt-3" aria-hidden="true">
+                    <span
+                        ref={nodeRef}
+                        className="block h-2.5 w-2.5 rounded-full border-2 border-[#E0405F] bg-[#E0405F]"
+                    />
                 </div>
-              );
-            })}
-          </div>
-        </div>
 
-        {/* Featured Certificates Strip linking to /certificates */}
-        <div className="pin-card mt-12">
-          <GlassPanel
-            variant="subtle"
-            className="px-6 py-6 sm:px-8 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between"
-          >
-            <div className="flex items-start sm:items-center gap-4">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[rgba(137,117,255,0.3)] bg-[rgba(137,117,255,0.14)] text-[#A99BFF]">
-                <Award className="h-5 w-5" />
-              </span>
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#A99BFF]">
-                  {isId ? 'Sertifikasi Pilihan' : 'Featured Certificates'}
-                </p>
-                <p className="mt-0.5 text-sm sm:text-base font-medium text-[#F4F5FA]">
-                  {featuredCertificates.length > 0
-                    ? featuredCertificates
-                        .map((c) => c.title?.[locale] || c.title?.en)
-                        .filter(Boolean)
-                        .join(' · ')
-                    : isId
-                    ? 'Kredensial terverifikasi dalam pengembangan web & desain antarmuka.'
-                    : 'Verified credentials in modern web engineering & interface design.'}
-                </p>
-              </div>
+                <div className="col-start-2 lg:col-start-2 lg:col-span-10 flex flex-col items-start text-left">
+                    <h2 id="tentang-heading" className="scene-title text-[#F1ECDD] max-w-4xl">
+                        {heading}
+                    </h2>
+
+                    <p
+                        ref={bioRef}
+                        className="mt-8 max-w-[64ch] text-[clamp(1.25rem,2vw,1.75rem)] leading-[1.55] text-[#F1ECDD]"
+                    >
+                        {bioText}
+                    </p>
+
+                    {realFacts.length > 0 && (
+                        <ul
+                            ref={factsRef}
+                            className="mt-12 w-full stitch-divider pt-8 grid grid-cols-1 sm:grid-cols-3 gap-8"
+                        >
+                            {realFacts.map((fact) => (
+                                <li key={fact.label} className="about-fact flex flex-col gap-1">
+                                    <span className="font-display text-2xl sm:text-3xl font-bold text-[#F2B223]">
+                                        {fact.value}
+                                    </span>
+                                    <span className="text-sm text-[#C9C3B0]">{fact.label}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </div>
             </div>
-
-            <Link
-              to="/certificates"
-              className="group inline-flex shrink-0 items-center gap-2 self-start lg:self-auto rounded-full border border-[rgba(235,239,255,0.16)] bg-[rgba(20,22,31,0.72)] px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#F4F5FA] transition-all hover:border-[rgba(137,117,255,0.45)] hover:bg-[rgba(137,117,255,0.16)]"
-            >
-              <span>
-                {isId ? 'Lihat Semua Sertifikat' : 'View Certificates'}
-              </span>
-              <ArrowUpRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-            </Link>
-          </GlassPanel>
-        </div>
-      </div>
-    </section>
-  );
+        </section>
+    );
 };
 
 export default AboutSection;

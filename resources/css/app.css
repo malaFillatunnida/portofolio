@@ -1,3 +1,5 @@
+@import '@fontsource-variable/anybody/wdth.css';
+@import '@fontsource-variable/literata/index.css';
 @import 'tailwindcss';
 
 @source '../js';
@@ -5,6 +7,24 @@
 @source not '../../src';
 @source not '../../storage';
 @source not '../../target';
+
+@theme {
+    --color-nila-900: #121a4f;
+    --color-nila-700: #1f2e8c;
+    --color-nila-400: #5b72d6;
+    --color-kapas-100: #f1ecdd;
+    --color-kapas-300: #c9c3b0;
+    --color-kunyit-500: #f2b223;
+    --color-secang-500: #e0405f;
+    --color-secang-700: #b81e42;
+    --color-tinta-900: #0f1544;
+
+    --font-display: 'Anybody Variable', 'Arial Narrow', system-ui, sans-serif;
+    --font-body: 'Literata Variable', Georgia, serif;
+
+    --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-pull: cubic-bezier(0.22, 1, 0.36, 1);
+}
 
 @import '../js/styles/tokens.css';
 @import '../js/styles/globals.css';

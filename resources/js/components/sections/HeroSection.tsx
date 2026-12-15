@@ -40,6 +40,8 @@ const FALLBACK_THUMBS = [
 
 export const HeroSection: FC = () => {
   const heroRef = useRef<HTMLElement>(null);
+  const pointerStageRef = useRef<HTMLDivElement>(null);
+  const primaryBtnRef = useRef<HTMLButtonElement>(null);
   const navigate = useNavigate();
   const { locale, data } = usePortfolioStore();
   const isId = locale === 'id';
@@ -68,6 +70,7 @@ export const HeroSection: FC = () => {
         typeof window !== 'undefined' &&
         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+      // Reduced motion: keep everything at its natural, fully-visible state.
       if (prefersReducedMotion) return;
 
       const tl = gsap.timeline({
@@ -105,8 +108,23 @@ export const HeroSection: FC = () => {
           '-=0.45'
         );
 
-      // Hero-only scroll parallax
+      // Continuous gentle float on the decorative cards (transform only).
+      const floatCards = gsap.utils.toArray<HTMLElement>('.hero-float-card');
+      if (floatCards.length > 0) {
+        gsap.to(floatCards, {
+          y: -6,
+          duration: 2.6,
+          ease: 'sine.inOut',
+          yoyo: true,
+          repeat: -1,
+          stagger: 0.4,
+          delay: 1.1,
+        });
+      }
+
       const mm = gsap.matchMedia();
+
+      // Scroll parallax depth for the portrait stage + orbit ring.
       mm.add('(min-width: 768px) and (prefers-reduced-motion: no-preference)', () => {
         gsap.to('.hero-portrait-frame', {
           y: -32,
@@ -129,17 +147,57 @@ export const HeroSection: FC = () => {
             scrub: true,
           },
         });
-        gsap.to('.hero-float-card', {
-          y: -44,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: heroRef.current,
-            start: 'top top',
-            end: 'bottom top',
-            scrub: true,
-          },
-        });
       });
+
+      // Lightweight pointer parallax on the hero visual stage (fine pointers only).
+      mm.add(
+        '(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)',
+        () => {
+          const stage = pointerStageRef.current;
+          if (!stage) return;
+          const xTo = gsap.quickTo(stage, 'x', { duration: 0.6, ease: 'power3' });
+          const yTo = gsap.quickTo(stage, 'y', { duration: 0.6, ease: 'power3' });
+          const onMove = (e: PointerEvent) => {
+            const nx = e.clientX / window.innerWidth - 0.5;
+            const ny = e.clientY / window.innerHeight - 0.5;
+            xTo(nx * 20); // ±10px
+            yTo(ny * 20);
+          };
+          window.addEventListener('pointermove', onMove, { passive: true });
+          return () => {
+            window.removeEventListener('pointermove', onMove);
+            gsap.set(stage, { x: 0, y: 0 });
+          };
+        }
+      );
+
+      // Gentle magnetic pull on the primary hero CTA (±8px, expo.out return).
+      mm.add(
+        '(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)',
+        () => {
+          const btn = primaryBtnRef.current;
+          if (!btn) return;
+          const bx = gsap.quickTo(btn, 'x', { duration: 0.4, ease: 'power3' });
+          const by = gsap.quickTo(btn, 'y', { duration: 0.4, ease: 'power3' });
+          const onMove = (e: PointerEvent) => {
+            const rect = btn.getBoundingClientRect();
+            const relX = e.clientX - (rect.left + rect.width / 2);
+            const relY = e.clientY - (rect.top + rect.height / 2);
+            bx(gsap.utils.clamp(-8, 8, relX * 0.28));
+            by(gsap.utils.clamp(-8, 8, relY * 0.28));
+          };
+          const onLeave = () => {
+            gsap.to(btn, { x: 0, y: 0, duration: 0.6, ease: 'expo.out', overwrite: 'auto' });
+          };
+          btn.addEventListener('pointermove', onMove);
+          btn.addEventListener('pointerleave', onLeave);
+          return () => {
+            btn.removeEventListener('pointermove', onMove);
+            btn.removeEventListener('pointerleave', onLeave);
+            gsap.set(btn, { x: 0, y: 0 });
+          };
+        }
+      );
 
       return () => mm.revert();
     },
@@ -181,7 +239,7 @@ export const HeroSection: FC = () => {
             </div>
 
             {/* Display H1 */}
-            <h1 className="hero-stagger text-[clamp(2.85rem,7.2vw,6.4rem)] font-bold leading-[0.98] sm:leading-[0.94] tracking-[-0.02em] sm:tracking-[-0.04em] text-[#F4F5FA]">
+            <h1 className="text-[clamp(2.85rem,7.2vw,6.4rem)] font-bold leading-[0.98] sm:leading-[0.94] tracking-[-0.02em] sm:tracking-[-0.04em] text-[#F4F5FA]">
               fills code
             </h1>
 
@@ -207,8 +265,9 @@ export const HeroSection: FC = () => {
             <div className="hero-stagger mt-7 flex flex-wrap items-center gap-3.5">
               <button
                 type="button"
+                ref={primaryBtnRef}
                 onClick={() => scrollToSection('work')}
-                className="group inline-flex items-center gap-2 rounded-full bg-[#F4F5FA] px-6 py-3.5 text-sm font-semibold text-[#08090D] shadow-[0_0_30px_rgba(137,117,255,0.22)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_0_24px_rgba(137,117,255,0.28)] active:scale-95 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8975FF]"
+                className="group inline-flex items-center gap-2 rounded-full bg-[#F4F5FA] px-6 py-3.5 text-sm font-semibold text-[#08090D] shadow-[0_0_30px_rgba(137,117,255,0.22)] transition-transform duration-200 hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_0_24px_rgba(137,117,255,0.28)] active:scale-[0.98] touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8975FF]"
               >
                 <span>{isId ? 'Lihat Karya' : 'View My Work'}</span>
                 <ArrowUpRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -217,7 +276,7 @@ export const HeroSection: FC = () => {
               <button
                 type="button"
                 onClick={() => scrollToSection('contact')}
-                className="inline-flex items-center gap-2 rounded-full border border-[rgba(235,239,255,0.18)] bg-[rgba(20,22,31,0.6)] px-6 py-3.5 text-sm font-semibold text-[#F4F5FA] backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[rgba(137,117,255,0.45)] hover:bg-[rgba(25,28,39,0.8)] hover:shadow-[0_0_24px_rgba(137,117,255,0.28)] active:scale-95 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8975FF]"
+                className="inline-flex items-center gap-2 rounded-full border border-[rgba(235,239,255,0.18)] bg-[rgba(20,22,31,0.6)] px-6 py-3.5 text-sm font-semibold text-[#F4F5FA] backdrop-blur-md transition-transform duration-200 hover:-translate-y-0.5 hover:border-[rgba(137,117,255,0.45)] hover:bg-[rgba(25,28,39,0.8)] hover:shadow-[0_0_24px_rgba(137,117,255,0.28)] active:scale-[0.98] touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8975FF]"
               >
                 <span>{isId ? 'Hubungi Saya' : 'Contact Me'}</span>
               </button>
@@ -271,7 +330,10 @@ export const HeroSection: FC = () => {
           </div>
 
           {/* RIGHT COLUMN (approx 52% -> 6 cols) */}
-          <div className="lg:col-span-6 relative flex flex-col items-center justify-center">
+          <div
+            ref={pointerStageRef}
+            className="lg:col-span-6 relative flex flex-col items-center justify-center"
+          >
             <div className="hero-portrait-frame relative w-full max-w-[490px] aspect-[4/4.3] flex items-center justify-center">
               {/* Ambient violet-blue sphere behind portrait */}
               <div

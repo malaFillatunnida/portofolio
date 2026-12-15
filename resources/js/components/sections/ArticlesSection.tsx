@@ -1,11 +1,17 @@
 import { useMemo, useRef } from 'react';
 import type { FC } from 'react';
 import { Link } from 'react-router-dom';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { SplitText } from 'gsap/SplitText';
+import { useGSAP } from '@gsap/react';
 import { ArrowUpRight, Clock } from 'lucide-react';
 import { usePortfolioStore } from '../../data/store';
 import { usePinnedSection } from '../../motion/usePinnedSection';
 import { GlassPanel } from '../ui/GlassPanel';
 import { SectionHeading } from '../ui/SectionHeading';
+
+gsap.registerPlugin(useGSAP, ScrollTrigger, SplitText);
 
 export const ArticlesSection: FC = () => {
   const sectionRef = useRef<HTMLElement>(null);
@@ -19,6 +25,35 @@ export const ArticlesSection: FC = () => {
 
   const displayedArticles = publishedArticles.slice(0, 3);
   usePinnedSection(sectionRef, { end: '+=55%', deps: [displayedArticles.length] });
+
+  // Section-level motion: SplitText heading reveal for the header (non-pin).
+  useGSAP(
+    () => {
+      const section = sectionRef.current;
+      if (!section) return;
+      const prefersReducedMotion =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (prefersReducedMotion) return;
+
+      const heading = section.querySelector<HTMLElement>('.pin-header h2');
+      if (!heading) return;
+      const split = new SplitText(heading, { type: 'words' });
+      gsap.from(split.words, {
+        yPercent: 100,
+        opacity: 0,
+        stagger: 0.04,
+        ease: 'power3.out',
+        duration: 0.7,
+        scrollTrigger: { trigger: heading, start: 'top 80%', once: true },
+      });
+
+      return () => {
+        split.revert();
+      };
+    },
+    { scope: sectionRef }
+  );
 
   if (publishedArticles.length === 0) {
     return null;
@@ -111,7 +146,13 @@ export const ArticlesSection: FC = () => {
                         <span>{readTime}</span>
                       </span>
                       <span className="inline-flex items-center gap-1 font-medium text-[#F4F5FA] group-hover:text-[#A99BFF]">
-                        <span>{isId ? 'Baca' : 'Read'}</span>
+                        <span className="relative">
+                          {isId ? 'Baca' : 'Read'}
+                          <span
+                            aria-hidden="true"
+                            className="absolute -bottom-0.5 left-0 h-px w-full origin-left scale-x-0 bg-[#A99BFF] transition-transform duration-300 group-hover:scale-x-100"
+                          />
+                        </span>
                         <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                       </span>
                     </div>

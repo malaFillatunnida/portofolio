@@ -1,9 +1,15 @@
 import React, { useState, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { SplitText } from 'gsap/SplitText';
+import { useGSAP } from '@gsap/react';
 import { ChevronLeft, ChevronRight, Star, BadgeCheck, Quote, ShieldCheck } from 'lucide-react';
 import { usePortfolioStore } from '../../data/store';
 import { usePinnedSection } from '../../motion/usePinnedSection';
 import { pickLocale } from '../../lib/localize';
+
+gsap.registerPlugin(useGSAP, ScrollTrigger, SplitText);
 
 export const TestimonialsSection: React.FC = () => {
   const sectionRef = useRef<HTMLElement>(null);
@@ -21,6 +27,55 @@ export const TestimonialsSection: React.FC = () => {
   const count = testimonials.length;
   const safeIndex = count > 0 ? activeIndex % count : 0;
   usePinnedSection(sectionRef, { end: '+=55%', deps: [count] });
+
+  // Section-level motion: SplitText heading reveal + entrance for the
+  // bottom trust strip (non-pin element).
+  useGSAP(
+    () => {
+      const section = sectionRef.current;
+      if (!section) return;
+      const prefersReducedMotion =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      const revealItems = gsap.utils.toArray<HTMLElement>('.reveal-item', section);
+
+      if (prefersReducedMotion) {
+        gsap.set(revealItems, { opacity: 1, y: 0 });
+        return;
+      }
+
+      const heading = section.querySelector<HTMLElement>('#testimonials-heading');
+      let split: SplitText | null = null;
+      if (heading) {
+        split = new SplitText(heading, { type: 'words' });
+        gsap.from(split.words, {
+          yPercent: 100,
+          opacity: 0,
+          stagger: 0.04,
+          ease: 'power3.out',
+          duration: 0.7,
+          scrollTrigger: { trigger: heading, start: 'top 80%', once: true },
+        });
+      }
+
+      if (revealItems.length > 0) {
+        gsap.from(revealItems, {
+          opacity: 0,
+          y: 22,
+          stagger: 0.05,
+          ease: 'power3.out',
+          duration: 0.6,
+          scrollTrigger: { trigger: section, start: 'top 80%', once: true },
+        });
+      }
+
+      return () => {
+        split?.revert();
+      };
+    },
+    { scope: sectionRef }
+  );
 
   const goTo = useCallback(
     (nextIdx: number) => {
@@ -286,12 +341,12 @@ export const TestimonialsSection: React.FC = () => {
 
         {/* Controls: Prev / Dots / Next */}
         {count > 1 && (
-          <div className="mt-8 flex items-center justify-center gap-5">
+          <div className="reveal-item mt-8 flex items-center justify-center gap-5">
             <button
               type="button"
               onClick={handlePrev}
               aria-label={copy.prevLabel}
-              className="flex h-11 w-11 items-center justify-center rounded-full glass-panel text-[#F4F5FA] transition-all hover:-translate-y-0.5 hover:border-[#8975FF]/50 focus-visible:outline-2 focus-visible:outline-[#8975FF] focus-visible:outline-offset-2 cursor-pointer"
+              className="flex h-11 w-11 items-center justify-center rounded-full glass-panel text-[#F4F5FA] transition-transform duration-200 hover:-translate-y-1 hover:border-[#8975FF]/50 active:scale-[0.98] touch-manipulation focus-visible:outline-2 focus-visible:outline-[#8975FF] focus-visible:outline-offset-2 cursor-pointer"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -321,7 +376,7 @@ export const TestimonialsSection: React.FC = () => {
               type="button"
               onClick={handleNext}
               aria-label={copy.nextLabel}
-              className="flex h-11 w-11 items-center justify-center rounded-full glass-panel text-[#F4F5FA] transition-all hover:-translate-y-0.5 hover:border-[#8975FF]/50 focus-visible:outline-2 focus-visible:outline-[#8975FF] focus-visible:outline-offset-2 cursor-pointer"
+              className="flex h-11 w-11 items-center justify-center rounded-full glass-panel text-[#F4F5FA] transition-transform duration-200 hover:-translate-y-1 hover:border-[#8975FF]/50 active:scale-[0.98] touch-manipulation focus-visible:outline-2 focus-visible:outline-[#8975FF] focus-visible:outline-offset-2 cursor-pointer"
             >
               <ChevronRight className="h-5 w-5" />
             </button>

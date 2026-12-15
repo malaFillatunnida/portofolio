@@ -1,8 +1,14 @@
 import React, { useRef } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { SplitText } from 'gsap/SplitText';
+import { useGSAP } from '@gsap/react';
 import { Globe, Sparkles, Users, Code2, ExternalLink } from 'lucide-react';
 import { usePortfolioStore } from '../../data/store';
 import { usePinnedSection } from '../../motion/usePinnedSection';
 import { pickLocale } from '../../lib/localize';
+
+gsap.registerPlugin(useGSAP, ScrollTrigger, SplitText);
 
 function renderSocialIcon(label: string) {
   const lower = label.toLowerCase();
@@ -94,6 +100,55 @@ export const TeamSection: React.FC = () => {
   const members = rawTeam.length >= 2 ? rawTeam.slice(0, 2) : defaultTeam;
   usePinnedSection(sectionRef, { end: '+=60%', deps: [members.length] });
 
+  // Section-level motion: SplitText heading reveal + entrance for the
+  // non-pin stats pill and "growing together" badge.
+  useGSAP(
+    () => {
+      const section = sectionRef.current;
+      if (!section) return;
+      const prefersReducedMotion =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      const revealItems = gsap.utils.toArray<HTMLElement>('.reveal-item', section);
+
+      if (prefersReducedMotion) {
+        gsap.set(revealItems, { opacity: 1, y: 0 });
+        return;
+      }
+
+      const heading = section.querySelector<HTMLElement>('#team-heading');
+      let split: SplitText | null = null;
+      if (heading) {
+        split = new SplitText(heading, { type: 'words' });
+        gsap.from(split.words, {
+          yPercent: 100,
+          opacity: 0,
+          stagger: 0.04,
+          ease: 'power3.out',
+          duration: 0.7,
+          scrollTrigger: { trigger: heading, start: 'top 80%', once: true },
+        });
+      }
+
+      if (revealItems.length > 0) {
+        gsap.from(revealItems, {
+          opacity: 0,
+          y: 22,
+          stagger: 0.05,
+          ease: 'power3.out',
+          duration: 0.6,
+          scrollTrigger: { trigger: section, start: 'top 80%', once: true },
+        });
+      }
+
+      return () => {
+        split?.revert();
+      };
+    },
+    { scope: sectionRef }
+  );
+
   const copy =
     locale === 'id'
       ? {
@@ -163,7 +218,7 @@ export const TeamSection: React.FC = () => {
             </p>
 
             {/* 3-Column Stats Pill */}
-            <div className="inline-grid grid-cols-3 divide-x divide-white/12 rounded-2xl glass-panel px-2 py-3.5 sm:px-4">
+            <div className="reveal-item inline-grid grid-cols-3 divide-x divide-white/12 rounded-2xl glass-panel px-2 py-3.5 sm:px-4">
               {copy.stats.map((stat) => (
                 <div key={stat.label} className="px-3 sm:px-5 text-center">
                   <div className="text-lg sm:text-xl font-bold tracking-tight text-[#F4F5FA]">
@@ -177,8 +232,8 @@ export const TeamSection: React.FC = () => {
             </div>
 
             {/* Growing together badge */}
-            <div>
-              <span className="inline-flex items-center gap-2 rounded-full border border-[#8975FF]/30 bg-[#8975FF]/10 px-4 py-2 text-xs font-medium text-[#A99BFF]">
+            <div className="reveal-item">
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#8975FF]/30 bg-[#8975FF]/10 px-4 py-2 text-xs font-medium text-[#A99BFF] transition-transform duration-200 hover:-translate-y-1 active:scale-[0.98] touch-manipulation">
                 <Sparkles className="h-3.5 w-3.5" />
                 {copy.badge}
               </span>

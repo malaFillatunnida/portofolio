@@ -2,11 +2,17 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import type { FC, KeyboardEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { SplitText } from 'gsap/SplitText';
+import { useGSAP } from '@gsap/react';
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { usePortfolioStore } from '../../data/store';
 import { usePinnedSection } from '../../motion/usePinnedSection';
 import { GlassPanel } from '../ui/GlassPanel';
 import { SectionHeading } from '../ui/SectionHeading';
+
+gsap.registerPlugin(useGSAP, ScrollTrigger, SplitText);
 
 interface PortfolioProject {
   slug: string;
@@ -88,6 +94,55 @@ export const PortfolioSection: FC = () => {
   const [activeIndex, setActiveIndex] = useState(0);
   const total = projects.length;
   usePinnedSection(sectionRef, { end: '+=60%', deps: [total] });
+
+  // Section-level motion: SplitText heading reveal + entrance for non-pin
+  // controls row (prev/next buttons, counter, progress bar).
+  useGSAP(
+    () => {
+      const section = sectionRef.current;
+      if (!section) return;
+      const prefersReducedMotion =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      const revealItems = gsap.utils.toArray<HTMLElement>('.reveal-item', section);
+
+      if (prefersReducedMotion) {
+        gsap.set(revealItems, { opacity: 1, y: 0 });
+        return;
+      }
+
+      const heading = section.querySelector<HTMLElement>('.pin-header h2');
+      let split: SplitText | null = null;
+      if (heading) {
+        split = new SplitText(heading, { type: 'words' });
+        gsap.from(split.words, {
+          yPercent: 100,
+          opacity: 0,
+          stagger: 0.04,
+          ease: 'power3.out',
+          duration: 0.7,
+          scrollTrigger: { trigger: heading, start: 'top 80%', once: true },
+        });
+      }
+
+      if (revealItems.length > 0) {
+        gsap.from(revealItems, {
+          opacity: 0,
+          y: 22,
+          stagger: 0.05,
+          ease: 'power3.out',
+          duration: 0.6,
+          scrollTrigger: { trigger: section, start: 'top 80%', once: true },
+        });
+      }
+
+      return () => {
+        split?.revert();
+      };
+    },
+    { scope: sectionRef }
+  );
 
   const goPrev = useCallback(() => {
     setActiveIndex((prev) => (prev - 1 + total) % total);
@@ -321,12 +376,16 @@ export const PortfolioSection: FC = () => {
                     </p>
                     <Link
                       to={`/projects/${activeProject.slug}`}
-                      className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#A99BFF] hover:text-[#F4F5FA]"
+                      className="group mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#A99BFF] transition-colors hover:text-[#F4F5FA] touch-manipulation"
                     >
-                      <span>
+                      <span className="relative">
                         {isId ? 'Lihat Detail Proyek' : 'View Project Details'}
+                        <span
+                          aria-hidden="true"
+                          className="absolute -bottom-0.5 left-0 h-px w-full origin-left scale-x-0 bg-current transition-transform duration-300 group-hover:scale-x-100"
+                        />
                       </span>
-                      <ArrowUpRight className="h-3.5 w-3.5" />
+                      <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                     </Link>
                   </div>
                 </GlassPanel>
@@ -335,7 +394,7 @@ export const PortfolioSection: FC = () => {
           </div>
 
           {/* Controls: Prev/Next + 01/04 Counter + Progress Bar */}
-          <div className="mt-8 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="reveal-item mt-8 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">
               <button
                 type="button"

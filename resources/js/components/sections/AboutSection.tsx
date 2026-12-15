@@ -1,6 +1,10 @@
 import { useMemo, useRef } from 'react';
 import type { FC } from 'react';
 import { Link } from 'react-router-dom';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { SplitText } from 'gsap/SplitText';
+import { useGSAP } from '@gsap/react';
 import { usePinnedSection } from '../../motion/usePinnedSection';
 import {
   Award,
@@ -22,6 +26,8 @@ import { pickLocale } from '../../lib/localize';
 import { GlassPanel } from '../ui/GlassPanel';
 import { SectionHeading } from '../ui/SectionHeading';
 
+gsap.registerPlugin(useGSAP, ScrollTrigger, SplitText);
+
 const SKILL_ICON_MAP: Record<string, LucideIcon> = {
   Code2,
   Layout,
@@ -40,6 +46,55 @@ export const AboutSection: FC = () => {
   const { locale, data } = usePortfolioStore();
   const isId = locale === 'id';
   usePinnedSection(sectionRef, { end: '+=55%' });
+
+  // Section-level motion: SplitText heading reveal + staggered entrance for
+  // non-pin items (value labels, tech chips, certificate row).
+  useGSAP(
+    () => {
+      const section = sectionRef.current;
+      if (!section) return;
+      const prefersReducedMotion =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      const revealItems = gsap.utils.toArray<HTMLElement>('.reveal-item', section);
+
+      if (prefersReducedMotion) {
+        gsap.set(revealItems, { opacity: 1, y: 0 });
+        return;
+      }
+
+      const heading = section.querySelector<HTMLElement>('.pin-header h2');
+      let split: SplitText | null = null;
+      if (heading) {
+        split = new SplitText(heading, { type: 'words' });
+        gsap.from(split.words, {
+          yPercent: 100,
+          opacity: 0,
+          stagger: 0.04,
+          ease: 'power3.out',
+          duration: 0.7,
+          scrollTrigger: { trigger: heading, start: 'top 80%', once: true },
+        });
+      }
+
+      if (revealItems.length > 0) {
+        gsap.from(revealItems, {
+          opacity: 0,
+          y: 22,
+          stagger: 0.05,
+          ease: 'power3.out',
+          duration: 0.6,
+          scrollTrigger: { trigger: section, start: 'top 80%', once: true },
+        });
+      }
+
+      return () => {
+        split?.revert();
+      };
+    },
+    { scope: sectionRef }
+  );
 
   const capabilities = useMemo(() => {
     const groups = [...(data?.skillGroups ?? [])].sort(
@@ -118,11 +173,11 @@ export const AboutSection: FC = () => {
             </div>
 
             {/* Value labels */}
-            <div className="flex flex-wrap gap-2.5">
+            <div className="reveal-item flex flex-wrap gap-2.5">
               {valueLabels.map((label) => (
                 <span
                   key={label}
-                  className="inline-flex items-center gap-2 rounded-full border border-[rgba(137,117,255,0.28)] bg-[rgba(137,117,255,0.10)] px-3.5 py-1.5 text-xs font-medium text-[#F4F5FA]"
+                  className="inline-flex items-center gap-2 rounded-full border border-[rgba(137,117,255,0.28)] bg-[rgba(137,117,255,0.10)] px-3.5 py-1.5 text-xs font-medium text-[#F4F5FA] transition-transform duration-200 hover:-translate-y-1 active:scale-[0.98] touch-manipulation"
                 >
                   <span className="h-1.5 w-1.5 rounded-full bg-[#A99BFF]" />
                   {label}
@@ -131,7 +186,7 @@ export const AboutSection: FC = () => {
             </div>
 
             {/* Tech stack chips */}
-            <div>
+            <div className="reveal-item">
               <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#9CA3AF]">
                 {isId ? 'Teknologi Utama' : 'Core Stack'}
               </p>
@@ -139,7 +194,7 @@ export const AboutSection: FC = () => {
                 {techStack.map((tech) => (
                   <span
                     key={tech}
-                    className="rounded-xl border border-[rgba(235,239,255,0.12)] bg-[rgba(20,22,31,0.58)] px-3 py-1.5 text-xs font-medium text-[#A1A8B8] transition-colors hover:border-[rgba(137,117,255,0.38)] hover:text-[#F4F5FA]"
+                    className="rounded-xl border border-[rgba(235,239,255,0.12)] bg-[rgba(20,22,31,0.58)] px-3 py-1.5 text-xs font-medium text-[#A1A8B8] transition-all duration-200 hover:-translate-y-1 hover:border-[rgba(137,117,255,0.38)] hover:text-[#F4F5FA] active:scale-[0.98] touch-manipulation"
                   >
                     {tech}
                   </span>
@@ -226,7 +281,7 @@ export const AboutSection: FC = () => {
 
             <Link
               to="/certificates"
-              className="group inline-flex shrink-0 items-center gap-2 self-start lg:self-auto rounded-full border border-[rgba(235,239,255,0.16)] bg-[rgba(20,22,31,0.72)] px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#F4F5FA] transition-all hover:border-[rgba(137,117,255,0.45)] hover:bg-[rgba(137,117,255,0.16)]"
+              className="group inline-flex shrink-0 items-center gap-2 self-start lg:self-auto rounded-full border border-[rgba(235,239,255,0.16)] bg-[rgba(20,22,31,0.72)] px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#F4F5FA] transition-all duration-200 hover:-translate-y-1 hover:border-[rgba(137,117,255,0.45)] hover:bg-[rgba(137,117,255,0.16)] active:scale-[0.98] touch-manipulation"
             >
               <span>
                 {isId ? 'Lihat Semua Sertifikat' : 'View Certificates'}
